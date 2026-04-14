@@ -1,0 +1,8 @@
+anthropic>=0.40
+ruptures>=1.1
+numpy>=1.26
+matplotlib>=3.8
+pandas>=2.1
+seaborn>=0.13
+scipy>=1.11
+jupyterlab>=4.0

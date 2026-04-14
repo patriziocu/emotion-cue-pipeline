@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+env/
+.venv/
+.env
+
+# Credentials & secrets
+.env*
+!.env.example
+*.pem
+*.key
+credentials*
+secrets*
+*.p12
+*.pfx
+
+# Notebook & cache artefacts
+.ipynb_checkpoints/
+cache/
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build outputs
+dist/
+build/
+*.tar.gz
+*.zip
