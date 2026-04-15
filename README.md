@@ -55,21 +55,36 @@ without retraining any model.
 
 We compared an LLM classifying raw 36-dimensional cue vectors (baseline)
 against the same LLM equipped with the ontology's discriminator rules
-(structured approach), across 8 synthetic test cases at three difficulty
-levels: clean, ambiguous, and adversarial.
+(structured approach), across **54 synthetic test cases** stratified
+into three difficulty tiers (12 clean, 21 ambiguous, 21 adversarial),
+with all 12 ontology signals appearing as ground truth at least three
+times.
 
-**Result: baseline 5/8, structured 8/8.**
+**Result: baseline 35/54 (65%), structured 54/54 (100%).**
+
+| Tier | n | Baseline | Structured |
+|---|---|---|---|
+| Clean | 12 | 8 (67%) | 12 (100%) |
+| Ambiguous | 21 | 11 (52%) | 21 (100%) |
+| Adversarial | 21 | 16 (76%) | 21 (100%) |
 
 The baseline fails on cases where confusable signals share their most
-salient cues — joy/engagement, engagement/surprise, fear/surprise. The
-structured approach resolves each by consulting the discriminator rule
-and checking the presence or absence of the specific cues that
-distinguish one signal from the other.
+salient cues — joy/engagement, engagement/surprise, fear/surprise,
+disgust/contempt, boredom/sadness. The structured approach resolves
+each by consulting the discriminator rule and checking the presence
+or absence of the specific cues that distinguish one signal from the
+other.
 
-The most revealing finding: baseline fails on *clean* vectors (0/2),
-not just hard ones. This means the problem is structural — more data
-or larger models won't fix it. You need explicit knowledge of which
-cues discriminate.
+The most revealing finding: baseline degrades hardest on the
+*ambiguous* tier (52%), where shared-cue saturation pulls the model
+toward near-neighbour signals and the discriminating cues are simply
+absent rather than contradicted. The problem is structural — more
+data or larger models won't fix it. You need explicit knowledge of
+which cues discriminate, including which absent cues count as
+evidence.
+
+Full experiment writeup with test-set construction details,
+limitations, and reproduction steps: [`CUE_DISAMBIGUATION.md`](CUE_DISAMBIGUATION.md).
 
 ### Notebook 2 — Can signal processing replace embedding retrieval for temporal grounding?
 
