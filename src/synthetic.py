@@ -7,6 +7,12 @@ Two generators:
   per-modality noise, per-cue elevated baselines, blended segments where
   two signals are simultaneously active, per-cue reliability, and
   exponential cue leakage (emotional inertia) across segment boundaries.
+
+Also exposes per-case (single-vector) generators used by Notebook 1:
+- `make_clean_case`: sample a one-signal-dominant cue vector.
+- `make_ambiguous_case`: sample a vector where `primary` and `rival` share
+  cues; primary's distinguishing cues are present but moderate and rival's
+  distinguishing cues are absent, so the discriminator rules resolve it.
 """
 
 from __future__ import annotations
@@ -904,3 +910,110 @@ def generate_realistic_timeseries(
         baseline=baseline,
         clean_signal=clean_signal,
     )
+
+
+# ---------------------------------------------------------------------------
+# Per-case (single-vector) generators for Notebook 1
+# ---------------------------------------------------------------------------
+
+def _empty_vector(cue_names: Sequence[str]) -> dict[str, float]:
+    return {c: 0.0 for c in cue_names}
+
+
+def _uniform(rng: np.random.Generator, lo: float, hi: float) -> float:
+    return round(float(rng.uniform(lo, hi)), 2)
+
+
+def make_clean_case(
+    signal: str,
+    *,
+    seed: int,
+    ontology: dict | None = None,
+    primary_range: tuple[float, float] = (0.70, 0.90),
+    secondary_range: tuple[float, float] = (0.30, 0.50),
+    noise_cue_count: int = 2,
+    noise_range: tuple[float, float] = (0.05, 0.18),
+) -> dict[str, float]:
+    """Sample a 'clean' cue vector dominated by `signal`'s primary cues.
+
+    Other signals' primary cues are left at 0.0 except for a small number
+    of randomly chosen background cues at low noise level — producing a
+    vector with one dominant signal and no competing evidence.
+    """
+    if ontology is None:
+        ontology = load_ontology()
+    cue_names = get_flat_cue_list(ontology)
+    rng = np.random.default_rng(seed)
+
+    vec = _empty_vector(cue_names)
+    sig_data = ontology["signals"][signal]
+
+    for cue in sig_data["primary_cues"]:
+        vec[cue] = _uniform(rng, *primary_range)
+    for cue in sig_data.get("secondary_cues", []):
+        vec[cue] = _uniform(rng, *secondary_range)
+
+    # Scatter a few low-level noise cues on unrelated cues
+    used = set(sig_data["primary_cues"]) | set(sig_data.get("secondary_cues", []))
+    candidates = [c for c in cue_names if c not in used]
+    picks = rng.choice(len(candidates), size=min(noise_cue_count, len(candidates)),
+                       replace=False)
+    for idx in picks:
+        vec[candidates[int(idx)]] = _uniform(rng, *noise_range)
+
+    return vec
+
+
+def make_ambiguous_case(
+    primary: str,
+    rival: str,
+    *,
+    seed: int,
+    ontology: dict | None = None,
+    shared_range: tuple[float, float] = (0.60, 0.80),
+    primary_distinct_range: tuple[float, float] = (0.40, 0.60),
+    rival_distinct_range: tuple[float, float] = (0.00, 0.15),
+    secondary_range: tuple[float, float] = (0.25, 0.45),
+    noise_cue_count: int = 2,
+    noise_range: tuple[float, float] = (0.05, 0.20),
+) -> dict[str, float]:
+    """Sample a vector where `primary` and `rival` share salient cues.
+
+    Shared cues sit in the high range (misleading on their own). Primary's
+    unique primary cues are moderate (present but not overwhelming).
+    Rival's unique primary cues are near zero (the discriminator signal).
+    Solving this case requires the ontology's pairwise discriminator rules.
+    """
+    if ontology is None:
+        ontology = load_ontology()
+    cue_names = get_flat_cue_list(ontology)
+    rng = np.random.default_rng(seed)
+
+    prim_primary = set(ontology["signals"][primary]["primary_cues"])
+    prim_secondary = set(ontology["signals"][primary].get("secondary_cues", []))
+    riv_primary = set(ontology["signals"][rival]["primary_cues"])
+
+    shared = prim_primary & riv_primary
+    primary_only = prim_primary - riv_primary
+    rival_only = riv_primary - prim_primary
+
+    vec = _empty_vector(cue_names)
+    for cue in shared:
+        vec[cue] = _uniform(rng, *shared_range)
+    for cue in primary_only:
+        vec[cue] = _uniform(rng, *primary_distinct_range)
+    for cue in rival_only:
+        vec[cue] = _uniform(rng, *rival_distinct_range)
+    for cue in prim_secondary - riv_primary:
+        # Primary's secondary cues reinforce the correct answer at moderate levels
+        vec[cue] = max(vec[cue], _uniform(rng, *secondary_range))
+
+    # Background noise on unrelated cues
+    touched = prim_primary | prim_secondary | riv_primary
+    candidates = [c for c in cue_names if c not in touched]
+    picks = rng.choice(len(candidates), size=min(noise_cue_count, len(candidates)),
+                       replace=False)
+    for idx in picks:
+        vec[candidates[int(idx)]] = _uniform(rng, *noise_range)
+
+    return vec
