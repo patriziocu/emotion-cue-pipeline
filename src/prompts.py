@@ -95,6 +95,25 @@ Respond ONLY with valid JSON (no markdown, no code fences):
 }}"""
 
 
+def structured_vector_prompt_holdout(
+    cue_activations: dict[str, float],
+    ontology: dict,
+    hidden_signal: str,
+) -> str:
+    """Structured prompt with one signal's discriminator block removed.
+
+    Used by Tier 4 of the v2 disambiguation experiment: tests whether the
+    structured method still classifies `hidden_signal` correctly when the
+    pairwise rules that would normally resolve it are unavailable. Rules
+    in OTHER signals that reference `hidden_signal` (e.g. ``vs_anxiety``)
+    are also stripped, so the rule is fully absent in both directions.
+    """
+    from .synthetic_v2 import ontology_with_holdout
+
+    holdout_ontology = ontology_with_holdout(ontology, hidden_signal)
+    return structured_vector_prompt(cue_activations, holdout_ontology)
+
+
 # ---------------------------------------------------------------------------
 # Legacy text-based prompts (kept for reference / Notebook 1 text mode)
 # ---------------------------------------------------------------------------

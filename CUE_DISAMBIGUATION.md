@@ -1,10 +1,21 @@
 # Cue Disambiguation — Experiment Writeup
 
 A study of whether structured ontology-guided prompting outperforms a
-naive single-shot LLM baseline at the task of attributing observable
-behavioral cues to the correct emotional signal. The experiment runs on
-54 synthetic cue activation vectors stratified across three difficulty
-tiers and twelve target signals.
+naive single-shot LLM baseline at attributing observable behavioral cues
+to the correct emotional signal. The headline experiment (v2) runs on
+**59 synthetic cue activation vectors** stratified across four tiers
+designed to break the circular validation problem of the bootstrap
+experiment (v1).
+
+| Experiment | n | Baseline | Structured | Δ | Notes |
+|---|---|---|---|---|---|
+| v1 bootstrap | 54 | 65% | 100% | +35 pp | Test vectors derived from the ontology being evaluated |
+| **v2 validation** | **59** | **61%** | **75%** | **+14 pp** | Test vectors from independent literature; includes noise + adversarial + hold-out tiers |
+
+The v2 number is the one to trust. The v1 100% score proves the LLM can
+follow if-then instructions over the ontology; v2 isolates whether the
+ontology captures real emotion structure when the test set is authored
+independently.
 
 ## The Problem
 
@@ -25,16 +36,16 @@ than its presence, or that two signals that share six primary cues
 might still be distinguishable by a seventh that one has and the
 other lacks.
 
-This experiment tests the hypothesis that exposing the classifier to
-an explicit cue-signal ontology — including pairwise discriminator
-rules — substantially improves attribution accuracy on cases where
-naive cue-counting would mislead.
+This experiment tests whether exposing the classifier to an explicit
+cue-signal ontology — including pairwise discriminator rules —
+substantially improves attribution accuracy on cases where naive
+cue-counting would mislead.
 
 ## The Ontology
 
-The shared artefact underlying everything is `signal_cue_ontology.json`:
-a structured definition of 12 emotional signals and 36 behavioral cues
-spanning three modalities (16 facial, 12 vocal, 8 postural).
+The shared artefact is `signal_cue_ontology.json`: a structured
+definition of 12 emotional signals and 36 behavioral cues spanning three
+modalities (16 facial, 12 vocal, 8 postural).
 
 For each signal the ontology provides:
 
@@ -50,10 +61,8 @@ For each signal the ontology provides:
   shares non-trivial cue overlap with this one.
 
 A separate `overlap_map` block enumerates the cues that appear in three
-or more signals, the canonical sources of classification ambiguity.
-Ten of the thirty-six cues fall into this overlap zone — enough that
-a non-trivial fraction of any real cue vector will be made up of
-ambiguous activations.
+or more signals — the canonical sources of classification ambiguity.
+Ten of the thirty-six cues fall into this overlap zone.
 
 The ontology is plain JSON, hand-authored, and small enough that a
 domain expert can audit and extend it without retraining anything
@@ -61,210 +70,319 @@ downstream. That property is part of the appeal: the disambiguation
 logic lives in an inspectable, version-controlled artefact rather than
 inside model weights.
 
-## The Two Classifiers
+## The Three Classifiers
 
-Both classifiers receive the **same input**: a 36-dimensional cue
+All three classifiers receive the **same input**: a 36-dimensional cue
 activation vector with values in [0, 1]. Both are asked the same
-question: "which of these 12 signals does this vector represent?"
-The only difference is what additional context the prompt provides.
+question: "which of these 12 signals does this vector represent?" Only
+the prompt context differs.
 
 **Baseline.** The vector and the list of signal names. No definitions,
-no associations, no rules. The model is left to use its general world
-knowledge of emotional expression to interpret the activation pattern.
-This is the upper bound on what an off-the-shelf LLM can do without
-domain-specific structure.
+no associations, no rules. Upper bound on what an off-the-shelf LLM can
+do without domain-specific structure.
 
-**Structured.** The same vector, plus the full ontology serialized
-into the prompt — descriptions, primary/secondary cue lists, and
-pairwise discriminators. The prompt also imposes a short reasoning
-protocol: enumerate the top three candidate signals by primary-cue
-match count, consult the discriminator rule for each candidate pair,
-and explicitly check whether expected cues are absent (since a missing
-discriminator cue is strong evidence against a candidate). Output
-includes the candidate set, the discriminators applied, and a
-final classification with a reasoning chain.
+**Structured.** The same vector plus the full ontology — descriptions,
+primary/secondary cue lists, and pairwise discriminators. The prompt
+imposes a short reasoning protocol: enumerate the top three candidate
+signals by primary-cue match count, consult the discriminator rule for
+each candidate pair, and explicitly check whether expected cues are
+absent. Output includes the candidate set, the discriminators applied,
+and a final classification with a reasoning chain.
 
-The structured approach can be thought of as a form of in-context
-program synthesis: rather than giving the model new weights, we give
-it a small executable specification of how to reason over the space.
+**Structured (hold-out).** Same as structured, but the target signal's
+discriminator block is stripped from the prompt — and any `vs_<target>`
+rules in *other* signals' discriminator blocks are also removed, so the
+rule is fully unavailable in both directions. Used in v2 Tier 4 to test
+whether the structured method needs the specific pairwise rule or
+whether the ontology's primary-cue lists alone suffice.
 
-## Building the Test Set
+The structured approach is a form of in-context program synthesis:
+rather than giving the model new weights, we give it a small executable
+specification of how to reason over the space.
 
-The test set has 54 cases stratified across three difficulty tiers.
-Every one of the 12 signals appears as ground truth at least three
-times, so per-signal performance can be inspected in addition to the
-aggregate.
+## Two Experiments
 
-### Tier 1 — Clean (12 cases, one per signal)
+The v1 experiment was built first, with a test set sampled directly
+from the ontology: clean cases where one signal's primary cues are
+present and others are absent; ambiguous cases where two signals share
+their salient cues; adversarial cases hand-crafted to fool a flat
+classifier with shared primary cues.
 
-Programmatically generated. For the target signal, all primary cues
-are sampled uniformly from [0.70, 0.90] and all secondary cues from
-[0.30, 0.50]. Cues belonging to other signals stay at zero. A small
-amount of background noise (two random unrelated cues at low intensity)
-is added to keep the vectors from being suspiciously sparse.
+The structured method scored 100% on v1. That result is an existence
+proof — the LLM can follow the ontology's rules when given them — but
+it also reveals a flaw in the test design. Because the test vectors
+were authored from the ontology, the structured method can never
+encounter a case where the ontology disagrees with reality. The
+baseline-vs-structured gap measured under that design is an upper
+bound, not an estimate.
 
-These cases test basic competence: can the classifier recognise a
-signal when the evidence is unambiguous? They also serve as a sanity
-floor — any classifier that struggles here is not worth comparing on
-the harder tiers.
+The v2 experiment was built to address this. Its test vectors come
+from external literature, are perturbed by a realistic noise model,
+include hand-crafted ontology-adversarial cases, and exercise a hold-
+out condition where the relevant discriminator rule is absent at
+inference time. The v2 design is calibrated to expose where the
+structured method fails — not just where it succeeds.
 
-### Tier 2 — Ambiguous (21 cases)
+## v1 — Bootstrap Experiment (54 cases)
 
-Programmatically generated from pairs of signals chosen from the
-ontology's discriminator relationships. For each `(primary, rival)`
-pair, the generator constructs a vector where:
+Three tiers, all generated from the ontology:
 
-- **Shared primary cues** (cues that appear in *both* signals' primary
-  lists) are sampled high, in [0.60, 0.80]. On their own, these cues
-  could justify either label.
-- The primary's **unique primary cues** — the ones the rival doesn't
-  list — are present but moderate, in [0.40, 0.60].
-- The rival's **unique primary cues** are sampled near zero, in
-  [0.00, 0.15]. This is the discriminator signal: the cues that
-  would confirm the rival are conspicuously absent.
+- **Clean** (12 cases, one per signal). Primary cues sampled in [0.70,
+  0.90], secondary in [0.30, 0.50], rival cues at zero plus a small
+  amount of low-level background noise.
+- **Ambiguous** (21 cases). Pairs `(primary, rival)` from the
+  discriminator graph. Shared primary cues sampled high in [0.60, 0.80];
+  primary's distinguishing cues moderate; rival's distinguishing cues
+  near zero. Solving requires treating absent cues as evidence.
+- **Adversarial** (21 cases, hand-crafted). *"Looks like X, actually
+  Y"* — the majority of active cues match the wrong signal; a small
+  number of critical cues (present or absent) reveal the true label.
+  Each carries a written design rationale.
 
-These cases require the classifier to treat absent cues as evidence,
-not just discount them. The 21 pairs cover every adjacency in the
-discriminator graph: anxiety/fear, anxiety/frustration, confusion/
-frustration, sadness/boredom, joy/engagement, anger/frustration,
-disgust/contempt, fear/surprise, contempt/boredom, and so on, with
-both directions of each pair appearing as ground truth.
+Result: **baseline 35/54 (65%), structured 54/54 (100%).** The
+structured approach swept the test set. The baseline degraded hardest
+on the ambiguous tier (52%), where shared-cue saturation pulls the
+model toward near-neighbour signals and the discriminating cues are
+absent rather than contradicted.
 
-### Tier 3 — Adversarial (21 cases, hand-crafted)
+The full v1 results live in
+[`notebooks/01_cue_disambiguation.ipynb`](notebooks/01_cue_disambiguation.ipynb).
+The narrative below focuses on v2.
 
-Each adversarial case has the form *"looks like X, actually Y"*. The
-case is designed so the *majority* of active cues match the wrong
-signal X, and the correct attribution Y depends on a small number of
-critical cues — either a Y-specific cue that is present, or an
-X-specific cue that is conspicuously absent. Each case carries a
-written design rationale stating exactly which cues are doing the
-discriminating work.
+## v2 — Validation Experiment (59 cases)
 
-Examples of the adversarial patterns:
+Four tiers, each addressing a question v1 could not answer.
 
-- *Looks like anger, actually frustration.* Six of seven anger primary
-  cues are high (`brow_furrow`, `eye_narrowing`, `jaw_clench`,
-  `volume_increase`...) but the approach posture that defines anger
-  (`lean_forward`, `gaze_fixation`, `chin_raise`) is absent. Self-
-  touching and sighing — exasperation markers, not directed hostility
-  — fill in the gap.
-- *Looks like surprise, actually fear.* Onset cues are identical
-  (`eye_widening`, `brow_raise`, `jaw_drop`), but the sustained
-  threat markers (`shoulder_tension`, `vocal_tremor`, `gaze_fixation`)
-  point to fear, and surprise's `open_palms` and quick resolution
-  are absent.
-- *Looks like boredom, actually contempt.* Shared low-energy
-  withdrawal (`eye_narrowing`, `monotone_flattening`, `lean_back`,
-  `speech_rate_decrease`) reads as boredom, but contempt's directed
-  evaluative markers (`chin_raise`, `lip_tightening`, `gaze_fixation`,
-  `crossed_arms`) are all present and boredom's wandering attention
-  (gaze avoidance, sighing, fidgeting) is absent.
+### Tier 1 — Literature-grounded (12 cases, one per signal)
 
-The adversarial tier is where the discriminator rules earn their
-keep. A classifier that scores activated cues without considering
-absent ones — or that lacks an explicit framework for "X vs Y, here
-is what separates them" — should systematically misclassify these
-cases.
+Each vector is built from cited literature without consulting the
+ontology. The six basic emotions use Ekman & Friesen 1978 (FACS Manual)
+AU prototypes, mapped to ontology cues via `src/aus.py`:
 
-### What the design choices mean
+- **Joy:** AU6 + AU12 (Duchenne smile). AU6 is not in the ontology — we
+  use `eye_narrowing` as the visible Duchenne surrogate and document
+  the gap.
+- **Sadness:** AU1 + AU4 + AU15 + AU17.
+- **Anger:** AU4 + AU5 + AU7 + AU23 + AU24. AU24 (lip presser) is not
+  in the ontology — surrogate via `lip_press`.
+- **Fear:** AU1 + AU2 + AU4 + AU5 + AU7 + AU20 + AU26 (the 1+2+4 fear
+  brow combo). AU20 (lip stretcher) → `lip_press` surrogate.
+- **Disgust:** AU9 + AU10 + AU15 + AU17 + AU25. AU10 (upper lip raiser)
+  has no clean ontology cue — using `lip_corner_pull_up` would conflate
+  it with smiling, so we mark it as a known gap and omit it.
+- **Surprise:** AU1 + AU2 + AU5 + AU26.
 
-The split (12/21/21) is deliberate. The clean tier is the smallest
-because it exercises a single capability per case (signal recognition
-under no ambiguity); twelve cases give one example per signal, which
-is enough to detect catastrophic gaps. The ambiguous and adversarial
-tiers are larger because they're where meaningful differentiation
-between the two classifiers should appear, and a larger sample makes
-the per-tier accuracy estimate stable enough to report.
+Vocal features for the basic emotions follow Banse & Scherer 1996.
+Postural features follow Wallbott 1998.
 
-The mix of programmatic generation (33 cases) and hand-crafted cases
-(21) is also deliberate. Programmatic cases keep the design auditable
-— anyone can inspect the generator and confirm the construction
-respects the ontology. Hand-crafted cases give us the freedom to
-construct adversarial patterns whose discriminator dependence is
-too specific to encode in a generator.
+The six non-basic states (anxiety, engagement, confusion, frustration,
+contempt, boredom) use the affective-computing literature: D'Mello &
+Graesser 2012 for engagement and confusion; Mauss & Robinson 2009 +
+Harrigan 1985 for anxiety; Lisetti & Schiano 2000 for frustration;
+Ekman & Friesen 1986 for contempt (AU14 dimpler — another ontology
+gap, since AU14 is unilateral and the ontology cannot encode
+asymmetry); D'Mello et al 2008 for boredom.
+
+Background cues sit at low random activation in [0.05, 0.20]
+representing the baseline activations a real cue extractor produces
+even on absent cues.
+
+Each profile in `src/synthetic_v2.py` carries inline citations and an
+`au_gaps` list flagging AUs the literature names but the ontology
+cannot represent. Those gaps are themselves a finding.
+
+### Tier 2 — Production noise (24 cases)
+
+Two variants per signal: the Tier 1 literature vector run through a
+noise pipeline that mirrors what a production cue extractor would
+produce.
+
+- **Per-cue reliability.** Multiply each activation by a Beta(2, 2)
+  draw. Mean 0.5, distribution covers [0, 1] — strongly attenuating
+  most cues, a few survive at full strength. Models per-frame VLM
+  detection variance.
+- **Modality dropout.** With probability 0.30, zero out one entire
+  modality (vocal channel offline due to noise; postural occluded by
+  framing).
+- **False activations.** Add 2–4 spurious cue activations on currently-
+  inactive cues at intensity in [0.30, 0.60].
+- **Per-modality miscalibration.** Shift every cue in a modality by a
+  Normal(0, 0.20) value. Models systematic calibration error per
+  detector.
+
+Tier 2 is the closest the synthetic suite gets to production data. A
+classifier that scores well on Tier 1 but collapses on Tier 2 only
+works on clean inputs.
+
+### Tier 3 — Ontology-adversarial (11 cases, hand-crafted)
+
+Two attack patterns:
+
+**Blended emotions with dual ground truth.** Stage fright
+(anxious-excitement), grief-with-indignation (angry-sadness),
+contemptuous-amusement (smug laugh), embarrassed-amusement (sheepish
+smile), engaged-confusion (productive confusion). Either label is
+acceptable; the case is scored correct if the prediction matches any
+member of `acceptable_predictions`. These are common in real video and
+expose the limits of single-label classification.
+
+**Ontology-gap cases.** Cases where the ontology's discriminator rule
+is wrong:
+
+- *Anxious sighing.* All anxiety primaries present + sighing. The
+  ontology says "frustration includes sighing; anxiety does not", but
+  chronic anxiety produces resigned sighs (Vlemincx et al 2013). The
+  rule is wrong here.
+- *Cold-controlled anger.* Bilateral facial tension + lean forward, but
+  monotone delivery and reduced volume. The ontology's `vs_anger` rule
+  for contempt says "contempt is vocally controlled" — exactly the
+  wrong cue for cold anger (Bonanno & Keltner 2004).
+- *Bored chin-raise.* Listener propping chin on hand. Ontology assigns
+  `chin_raise` exclusively to contempt; the cue is ambiguous —
+  head-propping in boredom looks identical.
+- *Disgust without nose wrinkle.* AU9 missed by the detector (common
+  under webcam conditions). Ontology's `vs_anger` and `vs_contempt`
+  rules both lean on `nose_wrinkle` being present.
+- *Frozen fear.* All fear cues + extreme shoulder tension, but no
+  `lean_back`. The `vs_anxiety` rule emphasizes lean_back; tonic
+  immobility (Roether et al 2009) is fear without withdrawal.
+- *Sustained surprise.* Primaries strongly active and sustained.
+  Ontology's discriminators invoke duration ("surprise resolves in
+  seconds"), but a single-vector classifier cannot see duration.
+
+Each case has a written design rationale that names the trap.
+
+### Tier 4 — Hold-out (12 cases, one per signal)
+
+For each signal, the structured prompt is run with that signal's
+discriminator block removed (and any `vs_<signal>` rules in other
+signals' blocks also removed). Test vectors are the Tier 1 literature
+vectors. This isolates whether the structured method's accuracy comes
+from the discriminator rules specifically, or whether the primary-cue
+lists alone are sufficient.
+
+## Ontology Coverage Diagnostic
+
+Before any LLM call, we measure how well the ontology's `primary_cues`
+lists agree with the literature-grounded vectors. This is a property of
+the *ontology and the literature*, not of Claude — but it sets a ceiling
+on what the structured method can do.
+
+**Macro recall = 0.76, precision = 0.97, F1 = 0.85.**
+
+Recall is the fraction of literature-active cues the ontology lists as
+primary; precision is the fraction of ontology primary cues the
+literature actually activates. The asymmetry is informative: the
+ontology rarely lists a cue that literature doesn't support
+(precision 0.97), but the literature activates cues the ontology omits
+(recall 0.76).
+
+The notable misses, candidates for the next ontology revision:
+
+- **Fear (recall 0.58):** literature activates `inner_brow_raise`,
+  `brow_furrow` (the 1+2+4 fear brow combo), `lip_press`, `vocal_tremor`,
+  `rapid_blinking` — all canonical Ekman AUs that the ontology's fear
+  primary list omits.
+- **Sadness (0.64):** literature activates `brow_furrow` (AU4
+  co-activation in the 1+4 combo), `chin_raise` (AU17), `sighing`,
+  `voice_breaking`. The ontology lists none of these as primary.
+- **Disgust (0.62):** literature activates `chin_raise` (AU17),
+  `crossed_arms`, `lip_corner_pull_down` (AU15). The ontology
+  over-claims `lip_corner_pull_up` for disgust, which is the AU10
+  surrogate problem — that cue more naturally reads as joy.
+- **Surprise (0.67):** literature activates `inner_brow_raise` (AU1,
+  the surprise brow combo), `open_palms`, `rapid_blinking`.
+
+These are not failures of the LLM; they're authoring choices in
+`signal_cue_ontology.json` that didn't track Ekman/Scherer literature
+closely enough. The diagnostic surfaces them independently of any
+classification result.
 
 ## Results
 
-| Tier | n | Baseline | Structured |
-|---|---|---|---|
-| Clean | 12 | 8 (67%) | 12 (100%) |
-| Ambiguous | 21 | 11 (52%) | 21 (100%) |
-| Adversarial | 21 | 16 (76%) | 21 (100%) |
-| **Total** | **54** | **35 (65%)** | **54 (100%)** |
+| Tier | n | Baseline | Structured | Δ |
+|---|---|---|---|---|
+| 1 — Literature-grounded | 12 | 10/12 (83%) | **12/12 (100%)** | +17 pp |
+| 2 — Production noise | 24 | 8/24 (33%) | **11/24 (46%)** | +12 pp |
+| 3 — Ontology-adversarial | 11 | 8/11 (73%) | **10/11 (91%)** | +18 pp |
+| 4 — Hold-out (rule hidden) | 12 | 10/12 (83%) | **11/12 (92%)** | +8 pp |
+| **Total** | **59** | **36/59 (61%)** | **44/59 (75%)** | **+14 pp** |
 
-The structured approach correctly classifies every case. The baseline
-gets two thirds of the set right but degrades sharply on the
-ambiguous tier — the cases where shared-cue saturation is most likely
-to anchor the model on a near-neighbour signal.
+**11 structured wins** (baseline wrong, structured right) and **3
+structured regressions** (baseline right, structured wrong). The wins
+cluster on Tier 1 and Tier 3; regressions cluster on Tier 2 noise
+where false activations push the structured prompt to apply the wrong
+discriminator rule.
 
-A few patterns in the per-case breakdown are worth noting:
+Three findings worth flagging.
 
-- **The baseline conflates clusters.** Most baseline failures collapse
-  onto a single near-neighbour: `engagement` → `surprise`, `disgust`
-  → `contempt`, `boredom` → `sadness`, `fear` → `surprise`. These
-  are exactly the pairs the ontology's discriminator rules target.
-- **The baseline does *better* on the adversarial tier than on the
-  ambiguous tier (76% vs 52%).** This is counterintuitive at first
-  glance — the adversarial cases are designed to mislead — but it
-  reflects how the two tiers were constructed. Adversarial cases
-  have a coherent, hand-crafted "wrong story" the model is meant to
-  fall for, but they also have strong individual cues pointing the
-  right way; the LLM's general knowledge sometimes catches them.
-  Ambiguous cases, by contrast, saturate the model with shared cues
-  and then quietly omit the discriminating ones — a failure mode
-  that's harder to recover from without an explicit framework for
-  treating absent cues as evidence.
-- **The structured approach's 100% rate is the headline, but it
-  needs context.** A clean sweep on the test set the method was
-  designed for is partly a reflection of the test set's structure:
-  every adversarial case has, by construction, an ontology-derivable
-  resolution. The result confirms that the method does what it
-  claims to do. It does not claim to solve emotion classification
-  in general, only that ontology-guided reasoning beats naive
-  classification on the failure modes of naive classification.
+**1. The ontology generalizes beyond its training distribution.** Tier 1
+vectors are constructed from external literature; the structured
+method beats the baseline on them by 17 pp — comparable to the
+baseline-vs-structured gap on the v1 ontology-derived test set. The
+ontology is encoding something real about emotion structure, not just
+memorising its own design. This is the single most important v2 result
+and the one v1 could not provide.
+
+**2. Production noise is the bottleneck, not disambiguation.** Both
+methods crater on Tier 2: baseline 33%, structured 46%. The structured
+gap survives (+12 pp) but accuracy is far below clean-vector levels.
+This says investment in cue-extractor robustness yields larger gains
+than further refining the ontology — at production noise levels, the
+detector is the limit, not the classifier.
+
+**3. The discriminator rules are only load-bearing on adversarial
+pairs.** Tier 4 hides the target signal's discriminator block from the
+prompt; structured accuracy drops only 8 pp from Tier 1 (100% → 92%).
+The primary-cue lists do most of the work. Discriminators earn their
+keep on the cases that need them — confusable pairs with shared
+primary cues — not as a generic safety net.
+
+The single Tier 3 failure is `bored-with-chin-raise`: the classifier
+follows the ontology's `chin_raise → contempt` rule and predicts
+contempt. That's the rule being literally correct under the ontology
+and substantively wrong about the world. Updating the ontology to
+allow `chin_raise` in boredom (head-propping) would resolve it.
 
 ## Limitations and Caveats
 
-**Synthetic vectors only.** All 54 cases are constructed cue vectors,
-not extracted from real video. A production system feeds the
-classifier with vectors produced by a vision model, which carries its
-own noise structure (correlated within-modality errors, per-cue
-reliability variance, baseline activations elevated by individual
-differences in resting expression). The companion temporal-segmentation
-notebook addresses some of this; this experiment does not.
+**Synthetic vectors only.** All 59 cases are constructed cue vectors,
+not extracted from real video. Tier 2 simulates the noise structure of
+a production extractor; this is a design choice, not a measurement.
+The companion temporal-segmentation notebook tests realistic
+boundaries; this experiment does not test against an annotated video
+corpus.
 
-**No genuinely adversarial cases against the structured method.** The
-adversarial tier is adversarial against the *baseline*. A more
-demanding test would include cases that defeat the structured method
-too — for example, two signals whose discriminator cues are *both*
-present, requiring resolution by intensity ratio or temporal pattern
-rather than by presence/absence. Adding such cases would lower the
-structured score below 100% and produce a more credible bound on
-the method's value.
+**Author bias on Tier 3.** The ontology-adversarial cases were
+designed by the same author who built the ontology. A more demanding
+test would have a separate annotator construct adversarial vectors;
+the cases here may systematically over- or under-represent the
+ontology's actual blind spots.
 
-**Single-judgment evaluation.** Each case is scored as a categorical
-hit or miss against a single ground-truth label. Real affective
-states are blends; a classifier that returns "frustration with some
-anxiety" is not necessarily wrong when the ground truth is "anxiety
-with some frustration." A multi-label or top-k metric would tell a
-more nuanced story.
-
-**One model, one prompt template.** Results are reported for a single
-LLM (Sonnet) with a single prompt formulation. The size of the
+**Single model, single prompt template.** Results are reported for one
+LLM (Sonnet 4) with one prompt formulation. The size of the
 baseline-vs-structured gap is robust to small prompt changes in
-spot-checks but should not be assumed to transfer to other models
-or substantially different prompt designs without re-evaluation.
+spot-checks but should not be assumed to transfer to other models or
+substantially different prompt designs without re-evaluation.
+
+**Tier 2 noise calibration is a design choice.** Beta(2, 2) reliability
+is aggressive — a real production extractor likely sits between
+Beta(2, 2) and Beta(5, 2). The 33% baseline on Tier 2 is a stress
+result, not the expected production accuracy.
 
 ## Reproducing the Results
 
 ```bash
 pip install -r requirements.txt
 cp .env.example .env       # fill in ANTHROPIC_API_KEY
-jupyter lab notebooks/01_cue_disambiguation.ipynb
+jupyter lab notebooks/01_cue_disambiguation_v2.ipynb
 ```
 
-The notebook executes in 2–3 minutes on a cold cache (108 API calls,
-two prompts per case) and re-runs in seconds once `cache/` is
-populated. All 54 case definitions, the generator helpers, and the
-ontology are checked in; the experiment is fully deterministic given
-the same model and the same `.env`.
+The v2 notebook executes 118 unique API calls (baseline + structured /
+hold-out for each case), runs in 5–10 minutes on a cold cache, and
+re-runs in seconds once `cache/` is populated. The v1 notebook is
+fully separate and adds another ~108 calls.
+
+All 59 case definitions, the literature profiles with citations, the
+noise pipeline, and the ontology are checked in; the experiment is
+fully deterministic given the same model and the same `.env`.

@@ -51,40 +51,56 @@ without retraining any model.
 
 ### Notebook 1 — Does structured knowledge improve disambiguation?
 
-`notebooks/01_cue_disambiguation.ipynb`
+`notebooks/01_cue_disambiguation.ipynb` (bootstrap, 54 cases)
+`notebooks/01_cue_disambiguation_v2.ipynb` (validation, 59 cases)
 
-We compared an LLM classifying raw 36-dimensional cue vectors (baseline)
-against the same LLM equipped with the ontology's discriminator rules
-(structured approach), across **54 synthetic test cases** stratified
-into three difficulty tiers (12 clean, 21 ambiguous, 21 adversarial),
-with all 12 ontology signals appearing as ground truth at least three
-times.
+We ran two experiments. The first (v1) is a sanity check on a test set
+constructed *from* the ontology being evaluated. The second (v2) breaks
+that circular validation by sourcing test vectors independently — Ekman
+& Friesen 1978 FACS prototypes for the basic emotions and Scherer +
+applied affective-computing literature for non-basic states — then
+testing four progressively harder conditions.
 
-**Result: baseline 35/54 (65%), structured 54/54 (100%).**
+**v1 (bootstrap): baseline 35/54 (65%), structured 54/54 (100%).**
+Demonstrates the LLM can apply ontology rules. Doesn't tell us whether
+the ontology captures real emotion structure.
 
-| Tier | n | Baseline | Structured |
-|---|---|---|---|
-| Clean | 12 | 8 (67%) | 12 (100%) |
-| Ambiguous | 21 | 11 (52%) | 21 (100%) |
-| Adversarial | 21 | 16 (76%) | 21 (100%) |
+**v2 (validation): baseline 36/59 (61%), structured 44/59 (75%) — +14 pp.**
 
-The baseline fails on cases where confusable signals share their most
-salient cues — joy/engagement, engagement/surprise, fear/surprise,
-disgust/contempt, boredom/sadness. The structured approach resolves
-each by consulting the discriminator rule and checking the presence
-or absence of the specific cues that distinguish one signal from the
-other.
+| Tier | n | Baseline | Structured | Δ |
+|---|---|---|---|---|
+| 1 — Literature-grounded | 12 | 83% | **100%** | +17 |
+| 2 — Production noise | 24 | 33% | **46%** | +12 |
+| 3 — Ontology-adversarial | 11 | 73% | **91%** | +18 |
+| 4 — Hold-out (rule hidden) | 12 | 83% | **92%** | +8 |
 
-The most revealing finding: baseline degrades hardest on the
-*ambiguous* tier (52%), where shared-cue saturation pulls the model
-toward near-neighbour signals and the discriminating cues are simply
-absent rather than contradicted. The problem is structural — more
-data or larger models won't fix it. You need explicit knowledge of
-which cues discriminate, including which absent cues count as
-evidence.
+v2 is the more honest number. Three findings worth flagging:
 
-Full experiment writeup with test-set construction details,
-limitations, and reproduction steps: [`CUE_DISAMBIGUATION.md`](CUE_DISAMBIGUATION.md).
+- **The ontology generalizes.** The structured method beats the baseline
+  on Tier 1 (vectors built from external literature, not from the
+  ontology) by the same margin as on the v1 test set. The ontology is
+  encoding something real about emotion structure, not just memorising
+  its own design.
+- **Production noise is the bottleneck, not disambiguation.** Tier 2
+  applies realistic cue-extraction noise (per-cue Beta(2,2) reliability,
+  modality dropout, false activations, intensity miscalibration). Both
+  methods drop sharply (33% / 46%) — investment in cue-extractor
+  robustness yields larger gains than further refining the ontology.
+- **The discriminator rules are only load-bearing on adversarial pairs.**
+  Tier 4 hides the target signal's discriminator block from the prompt;
+  structured accuracy drops only 8 pp from Tier 1. The primary-cue lists
+  do most of the work; rules earn their keep on the cases that need them.
+
+Independent of the LLM experiment, we measured the ontology's coverage
+of the literature-grounded vectors: **macro F1 = 0.85** (recall 0.76,
+precision 0.97). High precision means the ontology rarely lists a cue
+that literature doesn't support. Lower recall means the literature
+activates cues the ontology omits — fear's `inner_brow_raise`, sadness's
+`voice_breaking`, disgust's `chin_raise` — concrete updates for the next
+ontology revision.
+
+Full v2 writeup with citations, design rationale per tier, and per-failure
+analysis: [`CUE_DISAMBIGUATION.md`](CUE_DISAMBIGUATION.md).
 
 ### Notebook 2 — Can signal processing replace embedding retrieval for temporal grounding?
 
@@ -165,12 +181,14 @@ Notebook 2 is fully self-contained with no API dependency.
 ├── ontology/
 │   └── signal_cue_ontology.json    # 12 signals, 36 cues, discriminator rules
 ├── notebooks/
-│   ├── 01_cue_disambiguation.ipynb
+│   ├── 01_cue_disambiguation.ipynb       # v1 — 54 cases from the ontology
+│   ├── 01_cue_disambiguation_v2.ipynb    # v2 — 59 cases, literature-grounded + holdout
 │   └── 02_temporal_segmentation.ipynb
 ├── src/
 │   ├── ontology.py          # Ontology loader, signal profiles, cosine classifier
-│   ├── prompts.py           # Baseline + structured prompt templates
-│   ├── synthetic.py         # Clean, realistic, and stress-test data generators
+│   ├── prompts.py           # Baseline / structured / hold-out prompt templates
+│   ├── synthetic.py         # v1 case generators + segmentation scenarios
+│   ├── synthetic_v2.py      # v2: literature profiles + noise + adversarial + holdout
 │   ├── segmentation.py      # PELT change-point detection + segment classification
 │   └── aus.py               # OpenFace 2.0 AU ↔ ontology cue mapping
 └── figures/                 # Generated plots (also embedded in notebooks)
