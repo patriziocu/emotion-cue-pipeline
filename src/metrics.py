@@ -124,5 +124,7 @@ def mcnemar_p_value(a: Sequence[int], b: Sequence[int]) -> float:
     n_disc = b_then_a + a_then_b
     if n_disc == 0:
         return 1.0
-    result = binomtest(k=n_disc, n=n_disc, p=0.5, alternative="two-sided")
+    result = binomtest(
+        k=min(b_then_a, a_then_b), n=n_disc, p=0.5, alternative="two-sided",
+    )
     return float(result.pvalue)

@@ -66,8 +66,10 @@ def test_mcnemar_p_value_identical_classifiers_is_large() -> None:
     assert p == 1.0  # exact McNemar returns 1.0 when no discordance
 
 
-def test_mcnemar_p_value_totally_different_classifiers_is_small() -> None:
-    a = [1] * 30 + [0] * 30
-    b = [0] * 30 + [1] * 30
+def test_mcnemar_p_value_asymmetric_discordance_is_small() -> None:
+    # Classifier a is right on every case; classifier b is wrong on every case.
+    # All 30 pairs are discordant in the same direction -> tiny p-value under H0.
+    a = [1] * 30
+    b = [0] * 30
     p = mcnemar_p_value(a, b)
     assert p < 0.01
