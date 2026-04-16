@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from src.ontology import get_flat_cue_list
 from src.scenarios import (
     build_scenario_bank,
     generate_bank_run,
@@ -61,3 +62,16 @@ def test_generate_bank_run_produces_time_series(ontology: dict) -> None:
     # Ground truth boundaries must be monotonically increasing and < total duration
     gts = run.ground_truth_boundaries_s
     assert all(gts[i] < gts[i + 1] for i in range(len(gts) - 1))
+
+
+def test_time_series_shape(ontology: dict) -> None:
+    bank = build_scenario_bank(n_templates=2, n_seeds=1, ontology=ontology)
+    run = generate_bank_run(bank[0], ontology)
+    expected_cues = len(get_flat_cue_list(ontology))
+    assert run.time_series.shape == (len(run.time_axis), expected_cues)
+
+
+def test_time_series_values_clipped(ontology: dict) -> None:
+    bank = build_scenario_bank(n_templates=2, n_seeds=1, ontology=ontology)
+    run = generate_bank_run(bank[0], ontology)
+    assert np.all(run.time_series >= 0.0) and np.all(run.time_series <= 1.0)

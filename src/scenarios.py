@@ -90,7 +90,8 @@ class ScenarioRun:
 def _circumplex_distance(ontology: dict, a: str, b: str) -> int:
     """Quadrant-level distance between two signals (0, 1, or 2)."""
     tags = get_arousal_valence_tags(ontology)
-    da = tags[a]; db = tags[b]
+    da = tags[a]
+    db = tags[b]
     return (da["arousal"] != db["arousal"]) + (da["valence"] != db["valence"])
 
 
@@ -111,7 +112,7 @@ def _sample_sequence_for_adjacency(
     rng: np.random.Generator, ontology: dict, target: str,
 ) -> list[str]:
     """Reject-sample a signal sequence until its adjacency type matches target."""
-    seq: list[str] = []
+    seq = []
     for _ in range(200):
         length = int(rng.integers(4, 6))  # 4 or 5
         seq = list(rng.choice(SIGNAL_ORDER, size=length, replace=False))
@@ -180,8 +181,8 @@ def build_scenario_bank(
     bank: list[ScenarioRun] = []
     for tid in range(n_templates):
         template = sample_scenario_template(tid, ontology)
-        scenario = _build_scenario_from_template(template)
         for seed in range(n_seeds):
+            scenario = _build_scenario_from_template(template)
             bank.append(ScenarioRun(
                 template_id=tid,
                 seed=seed,
@@ -216,25 +217,23 @@ def generate_bank_run(
 
     ramp = 2.5 if run.template.transition_style == "ramped" else 0.1
     for seg_i, seg in enumerate(run.scenario.segments):
-        # Build a per-segment "mask" via sigmoid onset/offset
+        # Build a per-segment envelope via sigmoid onset/offset
         if seg_i == 0:
             onset = np.ones_like(t)
         else:
             onset = _sigmoid_transition(t, center=seg.start_s, ramp_seconds=ramp)
         if seg_i == len(run.scenario.segments) - 1:
-            offset = np.zeros_like(t)
+            offset = np.ones_like(t)
         else:
-            offset = _sigmoid_transition(
-                t, center=seg.end_s, ramp_seconds=ramp
-            )
-        mask = onset - offset  # 1 during segment, 0 elsewhere, smooth edges
+            offset = 1.0 - _sigmoid_transition(t, center=seg.end_s, ramp_seconds=ramp)
+        envelope = onset * offset  # 1 during segment, 0 elsewhere, smooth edges
 
         for cue_name, target in seg.primary_cues.items():
             if cue_name not in cue_idx:
                 continue
             j = cue_idx[cue_name]
             # Additively blend toward target: max preserves earlier segments' activations too
-            signal[:, j] = np.maximum(signal[:, j], baseline + (target - baseline) * mask)
+            signal[:, j] = np.maximum(signal[:, j], baseline + (target - baseline) * envelope)
 
     # Beta-distributed per-cue reliability — scales target down and noise up.
     alpha, beta = {
