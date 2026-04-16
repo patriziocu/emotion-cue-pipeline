@@ -4,9 +4,12 @@
     "version": "0.1",
     "cue_count": 36,
     "signal_count": 12,
-    "modalities": ["facial", "vocal", "postural"]
+    "modalities": [
+      "facial",
+      "vocal",
+      "postural"
+    ]
   },
-
   "cues": {
     "facial": [
       "brow_furrow",
@@ -51,247 +54,441 @@
       "shoulder_tension"
     ]
   },
-
   "signals": {
     "anxiety": {
       "description": "Apprehensive unease about uncertain outcomes. Characterized by hypervigilance and restless motor activity.",
       "primary_cues": [
-        "brow_furrow", "gaze_avoidance", "rapid_blinking",
-        "pitch_elevation", "speech_rate_increase", "filled_pauses",
-        "fidgeting", "self_touching"
+        "brow_furrow",
+        "gaze_avoidance",
+        "rapid_blinking",
+        "pitch_elevation",
+        "speech_rate_increase",
+        "filled_pauses",
+        "fidgeting",
+        "self_touching"
       ],
       "secondary_cues": [
-        "lip_press", "vocal_tremor", "shoulder_tension"
+        "lip_press",
+        "vocal_tremor",
+        "shoulder_tension"
       ],
       "temporal_signature": "gradual_onset",
-      "typical_duration_seconds": [8, 30],
+      "typical_duration_seconds": [
+        8,
+        30
+      ],
       "discriminators": {
         "vs_fear": "Anxiety builds gradually and persists; fear has sudden onset and peaks quickly. Anxiety shows fidgeting and filled pauses; fear shows freezing and eye widening.",
         "vs_stress": "Anxiety centers on apprehension about future/uncertain events; stress manifests as overwhelm with current demands. Anxiety shows gaze avoidance; stress shows brow furrow with gaze fixation.",
-        "vs_frustration": "Anxiety shows motor restlessness (fidgeting, self-touching) without directed intensity. Frustration shows jaw clench and volume increase — a directed energy that anxiety lacks."
-      }
+        "vs_frustration": "Anxiety shows motor restlessness (fidgeting, self-touching) without directed intensity. Frustration shows jaw clench and volume increase \u2014 a directed energy that anxiety lacks."
+      },
+      "arousal": "high",
+      "valence": "negative"
     },
-
     "fear": {
       "description": "Acute threat response. Brief, high-intensity, with characteristic startle-adjacent markers.",
       "primary_cues": [
-        "eye_widening", "brow_raise", "jaw_drop",
-        "pitch_elevation", "speech_hesitation",
-        "lean_back", "shoulder_tension"
+        "eye_widening",
+        "brow_raise",
+        "jaw_drop",
+        "pitch_elevation",
+        "speech_hesitation",
+        "lean_back",
+        "shoulder_tension"
       ],
       "secondary_cues": [
-        "rapid_blinking", "vocal_tremor", "gaze_fixation"
+        "rapid_blinking",
+        "vocal_tremor",
+        "gaze_fixation"
       ],
       "temporal_signature": "sudden_onset_fast_peak",
-      "typical_duration_seconds": [2, 10],
+      "typical_duration_seconds": [
+        2,
+        10
+      ],
       "discriminators": {
         "vs_anxiety": "Fear has sudden onset with startle markers (eye widening, jaw drop); anxiety ramps gradually. Fear shows lean back (withdrawal); anxiety shows fidgeting (restless approach-avoidance).",
         "vs_surprise": "Fear sustains eye widening and adds vocal tremor / lean back; surprise is brief and transitions quickly to another state. Fear shows shoulder tension; surprise shows open posture."
-      }
+      },
+      "arousal": "high",
+      "valence": "negative"
     },
-
     "anger": {
       "description": "Hostile response to perceived injustice or obstruction. High energy, directed outward.",
       "primary_cues": [
-        "brow_furrow", "eye_narrowing", "jaw_clench", "lip_tightening",
-        "volume_increase", "pitch_drop",
+        "brow_furrow",
+        "eye_narrowing",
+        "jaw_clench",
+        "lip_tightening",
+        "volume_increase",
+        "pitch_drop",
         "lean_forward"
       ],
       "secondary_cues": [
-        "gaze_fixation", "speech_rate_increase", "chin_raise"
+        "gaze_fixation",
+        "speech_rate_increase",
+        "chin_raise"
       ],
       "temporal_signature": "escalating",
-      "typical_duration_seconds": [5, 25],
+      "typical_duration_seconds": [
+        5,
+        25
+      ],
       "discriminators": {
         "vs_frustration": "Anger is interpersonally directed with confrontational posture (lean forward, gaze fixation, chin raise). Frustration is task-directed with self-oriented tension (lip press, sighing, self-touching).",
         "vs_contempt": "Anger shows bilateral facial tension (both sides of face engaged) and volume increase. Contempt is asymmetric (unilateral lip corner, eye narrowing) and vocally controlled.",
         "vs_stress": "Anger shows pitch drop with volume increase (assertive dominance). Stress shows pitch elevation with speech rate increase (overwhelmed urgency)."
-      }
+      },
+      "arousal": "high",
+      "valence": "negative"
     },
-
     "sadness": {
       "description": "Low-energy response to loss or disappointment. Withdrawal and reduced motor activity.",
       "primary_cues": [
-        "inner_brow_raise", "lip_corner_pull_down", "gaze_avoidance",
-        "pitch_drop", "volume_decrease", "speech_rate_decrease",
+        "inner_brow_raise",
+        "lip_corner_pull_down",
+        "gaze_avoidance",
+        "pitch_drop",
+        "volume_decrease",
+        "speech_rate_decrease",
         "lean_back"
       ],
       "secondary_cues": [
-        "vocal_tremor", "voice_breaking", "sighing", "shoulder_tension"
+        "vocal_tremor",
+        "voice_breaking",
+        "sighing",
+        "shoulder_tension"
       ],
       "temporal_signature": "gradual_onset_sustained",
-      "typical_duration_seconds": [10, 60],
+      "typical_duration_seconds": [
+        10,
+        60
+      ],
       "discriminators": {
         "vs_anxiety": "Sadness shows psychomotor slowing (reduced speech rate, volume decrease, lean back). Anxiety shows psychomotor activation (fidgeting, speech rate increase, self-touching).",
-        "vs_boredom": "Sadness shows inner brow raise (AU1) and vocal tremor — signs of emotional engagement. Boredom shows flattened affect and monotone without brow movement.",
+        "vs_boredom": "Sadness shows inner brow raise (AU1) and vocal tremor \u2014 signs of emotional engagement. Boredom shows flattened affect and monotone without brow movement.",
         "vs_disappointment": "Sadness is generalized low mood with sustained withdrawal. Disappointment has a specific referent and shows a brief downturn that resolves faster."
-      }
+      },
+      "arousal": "low",
+      "valence": "negative"
     },
-
     "surprise": {
       "description": "Brief orienting response to unexpected stimulus. Rapid onset, rapid resolution.",
       "primary_cues": [
-        "brow_raise", "eye_widening", "jaw_drop",
-        "pitch_elevation", "speech_hesitation",
+        "brow_raise",
+        "eye_widening",
+        "jaw_drop",
+        "pitch_elevation",
+        "speech_hesitation",
         "lean_back"
       ],
       "secondary_cues": [
-        "rapid_blinking", "open_palms"
+        "rapid_blinking",
+        "open_palms"
       ],
       "temporal_signature": "sudden_onset_brief",
-      "typical_duration_seconds": [1, 4],
+      "typical_duration_seconds": [
+        1,
+        4
+      ],
       "discriminators": {
         "vs_fear": "Surprise is valence-neutral and transitions quickly to another emotion. Fear sustains the widened-eye state and adds vocal tremor + shoulder tension. Surprise duration is typically under 4 seconds.",
         "vs_confusion": "Surprise shows jaw drop and brow raise (open expression). Confusion shows brow furrow and eye narrowing (effortful processing). Surprise resolves; confusion persists."
-      }
+      },
+      "arousal": "high",
+      "valence": "positive",
+      "circumplex_note": "Valence-ambiguous (can be positive or negative in context); committed to positive per Russell's circumplex."
     },
-
     "disgust": {
       "description": "Rejection response to aversive stimulus. Characteristic nose and upper lip involvement.",
       "primary_cues": [
-        "nose_wrinkle", "lip_corner_pull_up", "eye_narrowing",
-        "pitch_drop", "speech_rate_decrease",
+        "nose_wrinkle",
+        "lip_corner_pull_up",
+        "eye_narrowing",
+        "pitch_drop",
+        "speech_rate_decrease",
         "lean_back"
       ],
       "secondary_cues": [
-        "chin_raise", "gaze_avoidance", "crossed_arms"
+        "chin_raise",
+        "gaze_avoidance",
+        "crossed_arms"
       ],
       "temporal_signature": "moderate_onset",
-      "typical_duration_seconds": [3, 15],
+      "typical_duration_seconds": [
+        3,
+        15
+      ],
       "discriminators": {
-        "vs_contempt": "Disgust is bilateral and involves nose wrinkle (AU9) — a visceral rejection marker. Contempt is unilateral with lip corner tightening on one side — a social/evaluative marker.",
+        "vs_contempt": "Disgust is bilateral and involves nose wrinkle (AU9) \u2014 a visceral rejection marker. Contempt is unilateral with lip corner tightening on one side \u2014 a social/evaluative marker.",
         "vs_anger": "Disgust shows withdrawal (lean back, gaze avoidance). Anger shows approach (lean forward, gaze fixation). Disgust lowers speech rate; anger may increase it."
-      }
+      },
+      "arousal": "low",
+      "valence": "negative"
     },
-
     "contempt": {
       "description": "Evaluative superiority toward another person. Asymmetric, controlled, socially directed.",
       "primary_cues": [
-        "lip_tightening", "eye_narrowing", "chin_raise",
+        "lip_tightening",
+        "eye_narrowing",
+        "chin_raise",
         "monotone_flattening",
-        "lean_back", "crossed_arms"
+        "lean_back",
+        "crossed_arms"
       ],
       "secondary_cues": [
-        "gaze_fixation", "speech_rate_decrease"
+        "gaze_fixation",
+        "speech_rate_decrease"
       ],
       "temporal_signature": "sustained_low_intensity",
-      "typical_duration_seconds": [5, 30],
+      "typical_duration_seconds": [
+        5,
+        30
+      ],
       "discriminators": {
-        "vs_anger": "Contempt is cold and controlled — monotone voice, minimal facial movement, lean back. Anger is hot — volume increase, bilateral tension, lean forward.",
-        "vs_boredom": "Contempt shows chin raise and asymmetric lip tightening (evaluative posture). Boredom shows no facial directedness — gaze wanders rather than fixes. Contempt is interpersonally focused; boredom is unfocused."
-      }
+        "vs_anger": "Contempt is cold and controlled \u2014 monotone voice, minimal facial movement, lean back. Anger is hot \u2014 volume increase, bilateral tension, lean forward.",
+        "vs_boredom": "Contempt shows chin raise and asymmetric lip tightening (evaluative posture). Boredom shows no facial directedness \u2014 gaze wanders rather than fixes. Contempt is interpersonally focused; boredom is unfocused."
+      },
+      "arousal": "low",
+      "valence": "negative"
     },
-
     "frustration": {
       "description": "Blocked-goal response. High energy but self-directed, not interpersonally confrontational.",
       "primary_cues": [
-        "brow_furrow", "lip_press", "jaw_clench",
-        "volume_increase", "sighing", "filled_pauses",
-        "self_touching", "fidgeting"
+        "brow_furrow",
+        "lip_press",
+        "jaw_clench",
+        "volume_increase",
+        "sighing",
+        "filled_pauses",
+        "self_touching",
+        "fidgeting"
       ],
       "secondary_cues": [
-        "pitch_elevation", "speech_rate_increase", "shoulder_tension"
+        "pitch_elevation",
+        "speech_rate_increase",
+        "shoulder_tension"
       ],
       "temporal_signature": "escalating_with_bursts",
-      "typical_duration_seconds": [5, 25],
+      "typical_duration_seconds": [
+        5,
+        25
+      ],
       "discriminators": {
-        "vs_anger": "Frustration is task-directed (self-touching, sighing, lip press) — the person is struggling with something. Anger is person-directed (lean forward, gaze fixation, chin raise) — the person is confronting someone.",
-        "vs_anxiety": "Frustration shows jaw clench and volume increase — active effortful coping. Anxiety shows rapid blinking and gaze avoidance — passive apprehension. Frustration includes sighing (exasperation); anxiety does not.",
+        "vs_anger": "Frustration is task-directed (self-touching, sighing, lip press) \u2014 the person is struggling with something. Anger is person-directed (lean forward, gaze fixation, chin raise) \u2014 the person is confronting someone.",
+        "vs_anxiety": "Frustration shows jaw clench and volume increase \u2014 active effortful coping. Anxiety shows rapid blinking and gaze avoidance \u2014 passive apprehension. Frustration includes sighing (exasperation); anxiety does not.",
         "vs_stress": "Frustration has an identifiable blocked goal and shows bursts of exasperation (sighing, jaw clench). Stress is diffuse overwhelm with sustained tension."
-      }
+      },
+      "arousal": "high",
+      "valence": "negative"
     },
-
     "confusion": {
       "description": "Cognitive uncertainty during processing. Effortful, searching, often accompanied by verbal hedging.",
       "primary_cues": [
-        "brow_furrow", "eye_narrowing", "head_tilt",
-        "speech_hesitation", "filled_pauses", "speech_rate_decrease"
+        "brow_furrow",
+        "eye_narrowing",
+        "head_tilt",
+        "speech_hesitation",
+        "filled_pauses",
+        "speech_rate_decrease"
       ],
       "secondary_cues": [
-        "gaze_avoidance", "lip_press", "self_touching"
+        "gaze_avoidance",
+        "lip_press",
+        "self_touching"
       ],
       "temporal_signature": "gradual_onset",
-      "typical_duration_seconds": [3, 20],
+      "typical_duration_seconds": [
+        3,
+        20
+      ],
       "discriminators": {
         "vs_surprise": "Confusion shows brow furrow and eye narrowing (effortful processing). Surprise shows brow raise and eye widening (orienting). Confusion persists; surprise resolves in seconds.",
         "vs_anxiety": "Confusion shows head tilt and speech rate decrease (deliberate processing). Anxiety shows speech rate increase and fidgeting (motor activation). Confusion is cognitive; anxiety is affective.",
-        "vs_frustration": "Confusion lacks the exasperation markers — no sighing, no jaw clench, no volume increase. Confusion is quieter and more tentative."
-      }
+        "vs_frustration": "Confusion lacks the exasperation markers \u2014 no sighing, no jaw clench, no volume increase. Confusion is quieter and more tentative."
+      },
+      "arousal": "low",
+      "valence": "negative"
     },
-
     "engagement": {
       "description": "Active interest and cognitive involvement. Positive-leaning attentional state.",
       "primary_cues": [
-        "brow_raise", "eye_widening", "gaze_fixation",
-        "pitch_elevation", "speech_rate_increase",
-        "lean_forward", "open_palms"
+        "brow_raise",
+        "eye_widening",
+        "gaze_fixation",
+        "pitch_elevation",
+        "speech_rate_increase",
+        "lean_forward",
+        "open_palms"
       ],
       "secondary_cues": [
-        "lip_corner_pull_up", "head_tilt"
+        "lip_corner_pull_up",
+        "head_tilt"
       ],
       "temporal_signature": "sustained",
-      "typical_duration_seconds": [10, 60],
+      "typical_duration_seconds": [
+        10,
+        60
+      ],
       "discriminators": {
         "vs_surprise": "Engagement is sustained and volitional. Surprise is reflexive and brief. Engagement shows lean forward (approach); surprise shows lean back (orienting).",
-        "vs_joy": "Engagement is cognitively focused — gaze fixation, speech rate increase, lean forward. Joy is more relaxed — broader smile, open posture, reduced gaze fixation."
-      }
+        "vs_joy": "Engagement is cognitively focused \u2014 gaze fixation, speech rate increase, lean forward. Joy is more relaxed \u2014 broader smile, open posture, reduced gaze fixation."
+      },
+      "arousal": "low",
+      "valence": "positive",
+      "circumplex_note": "Arousal-ambiguous (moderate arousal); committed to low-arousal positive for cascade routing."
     },
-
     "joy": {
       "description": "Positive affective state. Relaxed, socially open, with characteristic smile markers.",
       "primary_cues": [
-        "lip_corner_pull_up", "eye_narrowing", "brow_raise",
-        "pitch_elevation", "volume_increase",
-        "lean_forward", "open_palms"
+        "lip_corner_pull_up",
+        "eye_narrowing",
+        "brow_raise",
+        "pitch_elevation",
+        "volume_increase",
+        "lean_forward",
+        "open_palms"
       ],
       "secondary_cues": [
-        "head_tilt", "speech_rate_increase"
+        "head_tilt",
+        "speech_rate_increase"
       ],
       "temporal_signature": "variable_bursts_or_sustained",
-      "typical_duration_seconds": [2, 30],
+      "typical_duration_seconds": [
+        2,
+        30
+      ],
       "discriminators": {
-        "vs_engagement": "Joy shows Duchenne markers — eye narrowing (crow's feet) with lip corner pull. Engagement shows eye widening. Joy is affectively warm; engagement is cognitively focused.",
+        "vs_engagement": "Joy shows Duchenne markers \u2014 eye narrowing (crow's feet) with lip corner pull. Engagement shows eye widening. Joy is affectively warm; engagement is cognitively focused.",
         "vs_surprise": "Joy sustains and is valence-positive. Surprise is brief and valence-neutral. Joy shows relaxed facial muscles; surprise shows tense facial muscles."
-      }
+      },
+      "arousal": "high",
+      "valence": "positive"
     },
-
     "boredom": {
       "description": "Disengagement from low-stimulation situation. Reduced arousal, minimal expressivity.",
       "primary_cues": [
-        "gaze_avoidance", "eye_narrowing",
-        "monotone_flattening", "volume_decrease", "speech_rate_decrease", "sighing",
+        "gaze_avoidance",
+        "eye_narrowing",
+        "monotone_flattening",
+        "volume_decrease",
+        "speech_rate_decrease",
+        "sighing",
         "lean_back"
       ],
       "secondary_cues": [
-        "fidgeting", "self_touching"
+        "fidgeting",
+        "self_touching"
       ],
       "temporal_signature": "gradual_onset_sustained",
-      "typical_duration_seconds": [15, 60],
+      "typical_duration_seconds": [
+        15,
+        60
+      ],
       "discriminators": {
-        "vs_sadness": "Boredom shows affective flattening — no inner brow raise, no vocal tremor. Sadness shows emotional markers (inner brow raise, voice breaking). Boredom is a state of under-stimulation; sadness is a state of loss.",
-        "vs_contempt": "Boredom is undirected — gaze wanders, posture slumps. Contempt is directed at a target — gaze fixates, chin raises. Boredom lacks the evaluative asymmetric facial markers of contempt."
-      }
+        "vs_sadness": "Boredom shows affective flattening \u2014 no inner brow raise, no vocal tremor. Sadness shows emotional markers (inner brow raise, voice breaking). Boredom is a state of under-stimulation; sadness is a state of loss.",
+        "vs_contempt": "Boredom is undirected \u2014 gaze wanders, posture slumps. Contempt is directed at a target \u2014 gaze fixates, chin raises. Boredom lacks the evaluative asymmetric facial markers of contempt."
+      },
+      "arousal": "low",
+      "valence": "negative"
     }
   },
-
   "overlap_map": {
     "_description": "Cues that appear in 3+ signals, making them the primary sources of classification ambiguity. These are the cues that the disambiguation system must handle carefully.",
-    "brow_furrow": ["anxiety", "anger", "frustration", "confusion"],
-    "gaze_avoidance": ["anxiety", "sadness", "disgust", "confusion", "boredom"],
-    "eye_narrowing": ["anger", "disgust", "contempt", "joy", "boredom"],
-    "pitch_elevation": ["anxiety", "fear", "surprise", "engagement", "joy"],
-    "lean_back": ["fear", "sadness", "surprise", "disgust", "contempt", "boredom"],
-    "speech_rate_decrease": ["sadness", "disgust", "confusion", "boredom"],
-    "fidgeting": ["anxiety", "frustration", "boredom"],
-    "self_touching": ["anxiety", "frustration", "confusion"],
-    "shoulder_tension": ["anxiety", "fear", "frustration"],
-    "lip_press": ["anxiety", "frustration", "confusion"],
-    "filled_pauses": ["anxiety", "frustration", "confusion"],
-    "jaw_clench": ["anger", "frustration"],
-    "volume_increase": ["anger", "frustration", "joy"],
-    "sighing": ["sadness", "frustration", "boredom"],
-    "speech_hesitation": ["fear", "surprise", "confusion"],
-    "lean_forward": ["anger", "engagement", "joy"],
-    "vocal_tremor": ["anxiety", "fear", "sadness"]
+    "brow_furrow": [
+      "anxiety",
+      "anger",
+      "frustration",
+      "confusion"
+    ],
+    "gaze_avoidance": [
+      "anxiety",
+      "sadness",
+      "disgust",
+      "confusion",
+      "boredom"
+    ],
+    "eye_narrowing": [
+      "anger",
+      "disgust",
+      "contempt",
+      "joy",
+      "boredom"
+    ],
+    "pitch_elevation": [
+      "anxiety",
+      "fear",
+      "surprise",
+      "engagement",
+      "joy"
+    ],
+    "lean_back": [
+      "fear",
+      "sadness",
+      "surprise",
+      "disgust",
+      "contempt",
+      "boredom"
+    ],
+    "speech_rate_decrease": [
+      "sadness",
+      "disgust",
+      "confusion",
+      "boredom"
+    ],
+    "fidgeting": [
+      "anxiety",
+      "frustration",
+      "boredom"
+    ],
+    "self_touching": [
+      "anxiety",
+      "frustration",
+      "confusion"
+    ],
+    "shoulder_tension": [
+      "anxiety",
+      "fear",
+      "frustration"
+    ],
+    "lip_press": [
+      "anxiety",
+      "frustration",
+      "confusion"
+    ],
+    "filled_pauses": [
+      "anxiety",
+      "frustration",
+      "confusion"
+    ],
+    "jaw_clench": [
+      "anger",
+      "frustration"
+    ],
+    "volume_increase": [
+      "anger",
+      "frustration",
+      "joy"
+    ],
+    "sighing": [
+      "sadness",
+      "frustration",
+      "boredom"
+    ],
+    "speech_hesitation": [
+      "fear",
+      "surprise",
+      "confusion"
+    ],
+    "lean_forward": [
+      "anger",
+      "engagement",
+      "joy"
+    ],
+    "vocal_tremor": [
+      "anxiety",
+      "fear",
+      "sadness"
+    ]
   }
 }

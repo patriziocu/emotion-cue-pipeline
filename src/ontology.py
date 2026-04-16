@@ -108,3 +108,35 @@ def classify_segment(
 
     scores.sort(key=lambda x: x[1], reverse=True)
     return scores[:top_k]
+
+
+# ---------------------------------------------------------------------------
+# Circumplex quadrant helpers (Russell's two-factor structure)
+# ---------------------------------------------------------------------------
+
+def get_arousal_valence_tags(ontology: dict) -> dict[str, dict[str, str]]:
+    """Return {signal_name: {"arousal": ..., "valence": ...}} for all signals."""
+    tags: dict[str, dict[str, str]] = {}
+    for sig_name, sig_data in ontology["signals"].items():
+        tags[sig_name] = {
+            "arousal": sig_data["arousal"],
+            "valence": sig_data["valence"],
+        }
+    return tags
+
+
+def get_quadrant(ontology: dict, signal_name: str) -> tuple[str, str]:
+    """Return (arousal, valence) for a given signal."""
+    sig = ontology["signals"][signal_name]
+    return (sig["arousal"], sig["valence"])
+
+
+def get_signals_in_quadrant(
+    ontology: dict, arousal: str, valence: str,
+) -> list[str]:
+    """Return all signal names that match a given (arousal, valence) quadrant."""
+    return sorted(
+        sig_name
+        for sig_name, sig_data in ontology["signals"].items()
+        if sig_data["arousal"] == arousal and sig_data["valence"] == valence
+    )
