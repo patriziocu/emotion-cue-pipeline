@@ -6,3 +6,5 @@ pandas>=2.1
 seaborn>=0.13
 scipy>=1.11
 jupyterlab>=4.0
+kneed>=0.8.5
+pytest>=7.0
