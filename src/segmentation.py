@@ -283,3 +283,86 @@ def penalty_sweep(
         results.append(result)
 
     return results
+
+
+# ---------------------------------------------------------------------------
+# Auto-penalty selection (kneedle elbow on n-segments vs penalty)
+# ---------------------------------------------------------------------------
+
+DEFAULT_PENALTY_SWEEP = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0]
+FALLBACK_PENALTY = 5.0
+
+
+def auto_select_penalty(
+    signal: np.ndarray,
+    model: str = "l2",
+    penalties: list[float] | None = None,
+    min_size: int = 2,
+    jump: int | None = None,
+) -> tuple[float, dict]:
+    """Sweep PELT penalties and pick the elbow via kneedle.
+
+    Returns (selected_penalty, metadata).  Metadata includes the sweep
+    results and whether the fallback was used.
+    """
+    from kneed import KneeLocator  # local import: optional dep
+
+    penalties = penalties or list(DEFAULT_PENALTY_SWEEP)
+    n_segs: list[int] = []
+    for pen in penalties:
+        det = detect_change_points(
+            signal, time_axis=np.arange(signal.shape[0]),
+            algorithm="pelt", model=model, penalty=pen,
+            min_size=min_size, jump=jump,
+        )
+        n_segs.append(det.n_segments)
+
+    meta = {
+        "penalties_tried": penalties,
+        "n_segments_per_penalty": n_segs,
+        "fallback_used": False,
+    }
+
+    # If n_segments is constant across the sweep, no elbow exists -> fallback
+    if len(set(n_segs)) == 1:
+        meta["fallback_used"] = True
+        meta["selected_penalty"] = FALLBACK_PENALTY
+        return FALLBACK_PENALTY, meta
+
+    # Kneedle on the (penalty, n_segments) curve.
+    # The curve is monotonically non-increasing; kneedle expects a
+    # decreasing convex curve for the "knee" interpretation.
+    try:
+        kl = KneeLocator(
+            x=penalties, y=n_segs,
+            curve="convex", direction="decreasing",
+        )
+        knee = kl.knee
+    except Exception:
+        knee = None
+
+    if knee is None:
+        meta["fallback_used"] = True
+        meta["selected_penalty"] = FALLBACK_PENALTY
+        return FALLBACK_PENALTY, meta
+
+    meta["selected_penalty"] = float(knee)
+    return float(knee), meta
+
+
+def detect_change_points_autopen(
+    signal: np.ndarray,
+    time_axis: np.ndarray,
+    model: str = "l2",
+    min_size: int = 2,
+    jump: int | None = None,
+) -> tuple[DetectionResult, dict]:
+    """Convenience wrapper: auto-select penalty, then run PELT."""
+    penalty, meta = auto_select_penalty(
+        signal, model=model, min_size=min_size, jump=jump,
+    )
+    det = detect_change_points(
+        signal, time_axis, algorithm="pelt", model=model, penalty=penalty,
+        min_size=min_size, jump=jump,
+    )
+    return det, meta
