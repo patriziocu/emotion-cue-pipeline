@@ -1,36 +1,45 @@
 # Bypassing the Embedding Bottleneck: Structured Cue Ontology for Video Emotion Analysis
 
+A weekend prototype exploring whether a structured **cue ontology** can
+sidestep the embedding bottleneck that frozen video encoders hit on
+emotion tasks. This is a prompt for discussion, not a proposed solution
+— the goal was to probe two hypotheses on synthetic data end-to-end, not
+to demonstrate that either would survive contact with real video. Known
+gaps are enumerated in [`LIMITATIONS.md`](LIMITATIONS.md).
+
 ## The Problem
 
-Frozen-embedding pipelines (Gemini, CLIP-style) struggle with emotion
-detection in webcam video for a specific reason: the embedding space
-encodes *visual identity* — face, background, lighting — not *emotional
-state*. A calm person and an anxious person in the same room produce
-nearly identical embeddings. This creates two downstream failures:
+Frozen-embedding pipelines (Gemini, CLIP-style) look like they should
+struggle with emotion detection in webcam video for a specific reason:
+the embedding space encodes *visual identity* — face, background,
+lighting — more than *emotional state*. A calm person and an anxious
+person in the same room produce nearly identical embeddings. If that's
+right, it predicts two downstream failures:
 
-**Temporal grounding fails.** Moment retrieval — "find when the speaker
+**Temporal grounding weak.** Moment retrieval — "find when the speaker
 becomes anxious" — requires the embedding space to separate emotional
 states. When it doesn't, retrieval performance is poor regardless of
 the retrieval algorithm.
 
-**Signal disambiguation fails.** Observable behavioral cues like
+**Signal disambiguation weak.** Observable behavioral cues like
 "trembling voice" or "furrowed brow" belong to multiple emotional
 signals. Without structured reasoning about which cues co-occur and
-which are absent, flat classification cannot reliably attribute a cue
-pattern to its root signal.
+which are absent, flat classification has to guess.
 
-## Our Approach
+## Prototype approach
 
-We insert a **structured intermediate representation** — a 36-dimensional
-cue activation vector — between raw video and emotion classification.
-Each dimension encodes the activation level of one atomic behavioral cue
-(16 facial, 12 vocal, 8 postural), extracted per 2-second video window.
+The prototype inserts a **structured intermediate representation** — a
+36-dimensional cue activation vector — between raw video and emotion
+classification. Each dimension encodes the activation level of one
+atomic behavioral cue (16 facial, 12 vocal, 8 postural), notionally
+extracted per 2-second window. In this repo the cue vectors are
+synthetic; an actual extractor is assumed, not built (see
+[`LIMITATIONS.md`](LIMITATIONS.md)).
 
-Unlike visual embeddings, this representation has meaningful variance
-across emotional states. A calm frame and an anxious frame produce very
-different cue vectors even when their visual embeddings are identical.
-
-The cue vectors feed two strategies:
+The premise I wanted to probe: if a representation has meaningful
+variance across emotional states (which a dedicated cue vector should,
+and a generic visual embedding shouldn't), then two different strategies
+become available on top of it:
 
 1. **Disambiguation via ontology.** A shared ontology maps 36 cues to
    12 emotional signals with pairwise discriminator rules — structured
@@ -43,9 +52,10 @@ The cue vectors feed two strategies:
    shifts — corresponding to emotional transitions — without touching
    the embedding space at all.
 
-Both strategies depend on the same `signal_cue_ontology.json`: a
-maintainable, model-agnostic artifact that domain experts can update
-without retraining any model.
+Both strategies share a single `signal_cue_ontology.json`: a
+model-agnostic artifact domain experts could update without retraining.
+Whether the ontology captures enough real emotion structure to do that
+job is the open question.
 
 ## What We Tested
 
