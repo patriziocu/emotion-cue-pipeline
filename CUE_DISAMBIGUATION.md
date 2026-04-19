@@ -309,10 +309,12 @@ classification result.
 | **Total** | **59** | **36/59 (61%)** | **44/59 (75%)** | **+14 pp** |
 
 **11 structured wins** (baseline wrong, structured right) and **3
-structured regressions** (baseline right, structured wrong). The wins
-cluster on Tier 1 and Tier 3; regressions cluster on Tier 2 noise
-where false activations push the structured prompt to apply the wrong
-discriminator rule.
+structured regressions** (baseline right, structured wrong — 2 on
+Tier 2, 1 on Tier 4). The wins cluster on Tier 1 and Tier 3;
+regressions cluster on Tier 2 noise where false activations push the
+structured prompt to apply the wrong discriminator rule.
+Per-case failure mechanism writeups in
+[**When the ontology hurts**](#when-the-ontology-hurts) below.
 
 Three findings worth flagging.
 
@@ -343,6 +345,56 @@ follows the ontology's `chin_raise → contempt` rule and predicts
 contempt. That's the rule being literally correct under the ontology
 and substantively wrong about the world. Updating the ontology to
 allow `chin_raise` in boredom (head-propping) would resolve it.
+
+## When the ontology hurts
+
+The headline "3 structured regressions" in the summary above pools all
+tiers. Two of them sit on Tier 2, and they share a mechanism that
+matters for production: **the structured pipeline applies pairwise
+discriminator rules to individual cue activations, while the baseline
+reasons over the full activation pattern**. When noise lifts a
+false-positive cue above threshold and damps a true-positive one, the
+rule-based pipeline flips; the pattern-based baseline usually doesn't.
+
+**Case 18 — `boredom` vector, noise variant [2]. Baseline → boredom ✓.
+Structured → disgust ✗.** Top activations: `lean_forward 0.59`,
+`lean_back 0.50`, `gaze_avoidance 0.42`, `sighing 0.41`,
+`brow_furrow 0.40`, `nose_wrinkle 0.37`. The `nose_wrinkle` at 0.37
+is a Tier-2 false activation (Beta(2,2) reliability + per-modality
+σ=0.2 miscalibration). The structured prompt fires the
+`disgust vs boredom` discriminator — "nose wrinkle supports disgust
+over boredom despite shared gaze_avoidance and sighing" — treating the
+0.37 activation as evidence for the rule. The baseline sees the same
+vector, notes that no other disgust-supporting cues are strong, and
+lands on boredom from the `lean_back`/`sighing`/`gaze_avoidance`
+combo. The rule is literally correct about what `nose_wrinkle` means
+in isolation; it's substantively wrong here because the 0.37 is noise.
+
+**Case 19 — `confusion` vector, noise variant [1]. Baseline → confusion ✓.
+Structured → surprise ✗.** Top activations: `jaw_drop 0.61`,
+`gaze_avoidance 0.59`, `filled_pauses 0.50`, `brow_furrow 0.38`,
+`speech_hesitation 0.37`. Surprise's primary-cue list includes
+`jaw_drop`, which is over-elevated here as a false activation, while
+confusion's canonical `brow_furrow` is noised down to 0.38 (just below
+the 0.40 salience cutoff the structured prompt uses as a heuristic).
+The structured model counts primary-cues-above-threshold and scores
+surprise higher (4/6 vs confusion's 3/6) — a brittle heuristic when
+individual cues are noisy. The baseline weighs the full confusion
+pattern (hesitation + avoidance + mild brow furrow + head tilt) holistically
+and gets it right.
+
+**Count note.** The task brief flagged "likely 3" T2 regressions; the
+actual count is 2. The third regression is on Tier 4 (`case 59`,
+surprise → fear when the surprise discriminator is hidden) — different
+mechanism (missing-rule fallback rather than noise-induced rule fire),
+so it's not listed here.
+
+The production reading: discriminator rules are double-edged on noisy
+cue vectors. On clean vectors they correctly force attention to
+distinguishing features; on noisy vectors they let a single mis-fired
+cue override the rest of the pattern. A cue-extractor that emits
+confidence scores (so the prompt could ignore sub-confidence cues)
+would mitigate this; a purely thresholded input won't.
 
 ## Simple baseline comparison
 
