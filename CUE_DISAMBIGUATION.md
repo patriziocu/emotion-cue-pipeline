@@ -396,6 +396,43 @@ cue override the rest of the pattern. A cue-extractor that emits
 confidence scores (so the prompt could ignore sub-confidence cues)
 would mitigate this; a purely thresholded input won't.
 
+## Anxiety as a baseline attractor
+
+Baseline errors have a strong skew toward one label. Of the 23 baseline
+misclassifications, **10 predict anxiety (43%)** — far more than any
+other label. The pattern is concentrated in the two noise-dominated
+tiers:
+
+| Tier | Baseline errors | → anxiety | Structured errors | → anxiety |
+|---|---|---|---|---|
+| 1 — Literature-grounded | 2 | 0 (0%) | 0 | — |
+| 2 — Production noise | 16 | **9 (56%)** | 13 | 2 (15%) |
+| 3 — Ontology-adversarial | 3 | 1 (33%) | 1 | 0 (0%) |
+| 4 — Hold-out (rule hidden) | 2 | 0 (0%) | 1 | 0 (0%) |
+| **Total** | **23** | **10 (43%)** | **15** | **2 (13%)** |
+
+The baseline's 10 anxiety predictions cover eight distinct ground
+truths (boredom, confusion, engagement, fear ×2, frustration ×2,
+sadness, surprise, fear) — it's a catch-all "something's off" label,
+not a confusion with any single other signal. The structured pipeline
+cuts the rate by more than 3× (43% → 13%) and eliminates it entirely
+outside Tier 2.
+
+Both mechanisms plausibly contribute. Anxiety shares primary cues with
+fear (`shoulder_tension`, `pitch_elevation`), frustration
+(`self_touching`, `fidgeting`), confusion (`speech_hesitation`,
+`filled_pauses`), and stress (all three high-arousal negative signals),
+so genuinely ambiguous T2 vectors with partial activations from
+multiple signals do sit close to the anxiety profile — this is the
+structural overlap story. But the baseline also has a prior: anxiety is
+the highest-frequency general-distress label in the LLM's training
+data ("nervous", "stressed", "worried" all map there), so when the
+prompt provides no disambiguation structure the model defaults to it
+under uncertainty. The structured prompt's discriminator rules force
+the model to check specific cues before committing, which is what
+knocks the rate down — consistent with "both, but the LLM prior is the
+easier one for the ontology to suppress."
+
 ## Simple baseline comparison
 
 A cosine classifier sits under `classify_segment` in `src/ontology.py`:
