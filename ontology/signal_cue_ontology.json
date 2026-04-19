@@ -313,17 +313,17 @@
     "engagement": {
       "description": "Active interest and cognitive involvement. Positive-leaning attentional state.",
       "primary_cues": [
-        "brow_raise",
-        "eye_widening",
         "gaze_fixation",
-        "pitch_elevation",
-        "speech_rate_increase",
         "lean_forward",
         "open_palms"
       ],
       "secondary_cues": [
+        "brow_raise",
+        "eye_widening",
         "lip_corner_pull_up",
-        "head_tilt"
+        "head_tilt",
+        "pitch_elevation",
+        "speech_rate_increase"
       ],
       "temporal_signature": "sustained",
       "typical_duration_seconds": [
