@@ -31,7 +31,10 @@ The headline v2 Tier 2 delta is +12 pp (baseline 33% → structured
 46%), but that's an 8/24 → 11/24 difference — three cases. Under a
 binomial test the one-sided p ≈ 0.19. It points the right direction
 but doesn't clear a significance bar. With 24 cases per tier the
-experiment is underpowered to resolve a real effect of that size.
+experiment is underpowered to resolve a real effect of that size —
+a two-proportion z-test at α = 0.05 / power 0.80 needs roughly ~220
+cases per arm to detect a 0.33 → 0.46 shift, about 9× the current
+tier size.
 
 ## Tier 3 may reflect Sonnet's world knowledge, not the ontology
 
