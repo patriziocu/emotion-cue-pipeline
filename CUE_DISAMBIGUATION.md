@@ -439,7 +439,7 @@ A cosine classifier sits under `classify_segment` in `src/ontology.py`:
 for each signal, build a profile vector (primary cues = 0.75, secondary
 = 0.40, all others = 0.10), then score a case by cosine similarity
 against all 12 profiles and take the argmax. No LLM, no prompting, no
-discriminator rules — the ontology consulted purely as geometry.
+discriminator rules.
 
 | Tier | n | Cosine | Baseline LLM | Structured LLM |
 |---|---|---|---|---|
@@ -450,21 +450,68 @@ discriminator rules — the ontology consulted purely as geometry.
 | **Total** | **59** | **50/59 (85%)** | 36/59 (61%) | 44/59 (75%) |
 
 Cosine beats both LLM variants overall and ties or wins on every tier.
-The gap is largest on Tier 2 (cosine 67% vs structured 46%, +21 pp) —
-the noise tier where structured prompting supposedly earns its keep.
+The gap is largest on Tier 2 (cosine 67% vs structured 46%, +21 pp).
 
-The honest reading: on cue vectors that were themselves generated from
-the ontology's profile structure, the argmax over cosine similarity to
-those same profiles is doing most of the work. The LLM's job is harder
-than cosine's (it produces free-text reasoning and a categorical label
-without seeing the 12 profile vectors explicitly), and on these vectors
-the extra reasoning costs accuracy more than it adds. Two places
-structured prompting still looks load-bearing: Tier 1 (where cosine
-already saturates, so the LLM has nothing to gain), and the qualitative
-discriminator rationales — useful if the pipeline's consumer is a
-human auditor rather than a downstream classifier. For a pure accuracy
-score on ontology-derived synthetic vectors, the cosine baseline is the
-stronger claim and the number to beat. See
+**Why cosine wins here.** The first thing to get right is that cosine
+is not an ontology-free baseline. The profile vectors it scores
+against are an ontology artefact — primary/secondary cue lists from
+`signal_cue_ontology.json` projected into a fixed-weight 36-dim
+vector. What cosine removes isn't the ontology; it's the LLM sitting
+on top of the ontology. The correct framing of the comparison is
+*ontology geometry with nothing else* versus *ontology geometry plus
+LLM reasoning*. Given that framing, Tier 1 and Tier 4 are the expected
+outcome, not a surprise: both tiers are built from the same
+AU-to-cue dictionary in `src/aus.py` that the ontology itself uses to
+define primary cues, so the test vectors land in the ontology's native
+geometry by construction. Signal profiles separate them cleanly
+because the encoder and the decoder share a dictionary. The LLM's
+discriminator rules, meanwhile, are triggered by cue activations
+crossing thresholds one cue at a time. On clean vectors every primary
+cue is near 1.0 and the non-primaries are near 0.0 — ambiguity is low,
+discriminators barely fire, and the LLM's net contribution reduces to
+the same primary-cue matching that cosine already scores against
+geometrically. Rules become load-bearing exactly when primary-cue
+matching breaks down: noisy activations (Tier 2), single-cue dropout
+and ontology-gap patterns (Tier 3 adversarial), missing discriminator
+rules (Tier 4). That's where the +18 pp structured-over-baseline-LLM
+lift on Tier 3 and the +12 pp lift on Tier 2 live — and, on Tier 2, it
+still isn't enough to catch cosine.
+
+**What this does not mean.** It doesn't mean the ontology contributes
+less than it appeared to. The ontology *is* the cosine baseline;
+stripping the profile vectors leaves nothing to score against. Credit
+that earlier read as "the ontology plus LLM reasoning" now shifts
+toward the ontology itself, but none of it leaves the ontology
+column. It also doesn't mean LLM reasoning adds zero value — it means
+zero NET value on clean, ontology-mapped synthetic vectors at this
+scale. Whether it earns its cost on production-noisy inputs,
+multi-label cases, or out-of-distribution cues is a separate question
+59 vectors can't fully resolve. And it doesn't mean cosine ships.
+Cosine has no mechanism for treating an absent cue as evidence,
+handling modality dropout beyond what the fixed profile weights
+happen to separate, or doing anything at all when the input pattern
+isn't a good match for *any* profile. Its 67% on Tier 2 is better
+than structured LLM's 46%, but both are a long way from
+production-acceptable; the Tier 2 ceiling is the real production
+story, not the cosine-vs-LLM margin above it.
+
+**Where the ontology-plus-LLM contribution lives.** Two places,
+neither of them headline bulk accuracy. The first is adversarial and
+ambiguous-case handling: Tier 3 is the only tier where cosine's lead
+over structured LLM closes to zero (91% vs 91%), and structured's
+individual wins there are on ontology-gap cases where the classifier
+has to reason about which discriminator still applies when the
+expected primary cue is absent — the cold-controlled anger and
+disgust-without-nose-wrinkle patterns, where geometric similarity
+alone has no answer. The second is interpretability. Structured
+output carries the candidate set considered, the discriminator rules
+applied with their rationales, and the specific cues that tipped the
+decision; cosine emits an argmax. For a domain expert auditing or
+updating the ontology — the whole point of keeping cue-signal
+mappings in an editable JSON — the structured trace is the usable
+one. That's not an accuracy property and doesn't show up in the
+results table, but it's where the ontology-plus-LLM architecture does
+work cosine cannot. See
 [`LIMITATIONS.md`](LIMITATIONS.md#no-simple-baselines-for-comparison).
 
 ## Limitations and Caveats
