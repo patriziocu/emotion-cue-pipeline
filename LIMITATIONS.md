@@ -66,10 +66,13 @@ implemented here; sketched briefly at the end of NB2.
 
 ## No simple baselines for comparison
 
-The ontology-structured LLM is compared against a zero-structure LLM
-baseline only. It should also be compared against (a) a cosine
-classifier over signal profile vectors — simple, fast, no model
-required — for disambiguation, and (b) sliding-window-plus-threshold
-for temporal segmentation. Without those, it's hard to tell which part
-of any observed gap is "ontology helps" versus "structured prompting
-helps" versus "the task is easy for anything."
+For disambiguation the cosine comparison has now been run: a cosine
+classifier over the ontology's signal profile vectors scores 50/59
+(85%) on v2, ahead of structured LLM at 44/59 (75%). That reframes
+where the structured-LLM contribution lives — adversarial and
+ontology-gap cases and interpretable traces, not bulk accuracy on
+ontology-mapped vectors. See
+[`CUE_DISAMBIGUATION.md § Simple baseline comparison`](CUE_DISAMBIGUATION.md#simple-baseline-comparison)
+for the mechanistic reading. For temporal segmentation the analogous
+simple baseline — sliding-window cue-magnitude thresholding against
+PELT — has not been run and would complete the picture.
