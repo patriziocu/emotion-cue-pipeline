@@ -76,6 +76,12 @@ where the structured-LLM contribution lives — adversarial and
 ontology-gap cases and interpretable traces, not bulk accuracy on
 ontology-mapped vectors. See
 [`CUE_DISAMBIGUATION.md § Simple baseline comparison`](CUE_DISAMBIGUATION.md#simple-baseline-comparison)
-for the mechanistic reading. For temporal segmentation the analogous
-simple baseline — sliding-window cue-magnitude thresholding against
-PELT — has not been run and would complete the picture.
+for the mechanistic reading. A follow-up weighted-Mahalanobis
+classifier that uses primary-vs-secondary precision weights,
+asymmetric missing-vs-spurious cost, and primary-cue coverage also
+tops out at 50/59 — see
+[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md), which frames
+the remaining ceiling as an ontology-design problem rather than a
+scorer-tuning one. For temporal segmentation the analogous simple
+baseline — sliding-window cue-magnitude thresholding against PELT —
+has not been run and would complete the picture.

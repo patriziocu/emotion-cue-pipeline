@@ -514,6 +514,14 @@ results table, but it's where the ontology-plus-LLM architecture does
 work cosine cannot. See
 [`LIMITATIONS.md`](LIMITATIONS.md#no-simple-baselines-for-comparison).
 
+A follow-up weighted-Mahalanobis classifier that exploits the
+primary/secondary distinction, asymmetric missing-vs-spurious cost,
+and a primary-cue coverage term also tops out at 50/59 — see
+[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md), which locates
+the remaining ceiling in ontology design rather than scorer choice
+and shows that the geometric method's T2 failures don't overlap with
+structured LLM's, suggesting a disagreement-based ensemble signal.
+
 ## Limitations and Caveats
 
 **Synthetic vectors only.** All 59 cases are constructed cue vectors,

@@ -5,7 +5,10 @@ sidestep the embedding bottleneck that frozen video encoders hit on
 emotion tasks. This is a prompt for discussion, not a proposed solution
 — the goal was to probe two hypotheses on synthetic data end-to-end, not
 to demonstrate that either would survive contact with real video. Known
-gaps are enumerated in [`LIMITATIONS.md`](LIMITATIONS.md).
+gaps are enumerated in [`LIMITATIONS.md`](LIMITATIONS.md). A weighted-Mahalanobis
+follow-up baseline that exploits more of the ontology's structure than
+cosine does is written up separately in
+[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md).
 
 ## The Problem
 
