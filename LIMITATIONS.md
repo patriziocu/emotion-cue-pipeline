@@ -25,27 +25,44 @@ same circularity that made v1 disambiguation look artificially easy
 applies here. The classification numbers in NB2 should be read as
 "the pipeline wiring works," not "the pipeline classifies well."
 
-## Tier 2 improvement is directional, not significant
+## Tier 2 is where the methods actually differ, and n=24 is too few
 
-The headline v2 Tier 2 delta is +12 pp (baseline 33% → structured
-46%), but that's an 8/24 → 11/24 difference — three cases. Under a
-binomial test the one-sided p ≈ 0.19. It points the right direction
-but doesn't clear a significance bar. With 24 cases per tier the
-experiment is underpowered to resolve a real effect of that size —
-a two-proportion z-test at α = 0.05 / power 0.80 needs roughly ~220
-cases per arm to detect a 0.33 → 0.46 shift, about 9× the current
-tier size.
+The three-way comparison on Tier 2 is 8/24 (baseline LLM) / 11/24
+(structured LLM) / 16/24 (cosine) / 17/24 (geometric A3). The gap
+that matters — cosine's +21 pp over structured LLM — rests on
+5/24 cases, with one-sided binomial p ≈ 0.07 against equal accuracy.
+Directional but not conclusive. At 24 cases per tier the experiment is
+underpowered to resolve effects of the size we care about: a
+two-proportion z-test at α = 0.05 / power 0.80 needs roughly ~80-220
+cases per arm depending on the gap, about 3-9× the current tier size.
+The geometric classifier's +1-case advantage over cosine on T2 is
+clearly inside noise and should not be read as a result.
 
 ## Tier 3 may reflect Sonnet's world knowledge, not the ontology
 
 Tier 3 cases are deliberately ontology-adversarial (ontology-gap
-patterns, primary-cue dropout, minimal activation). Structured scores
-91% on them — higher than Tier 1. One reading is that the ontology's
-discriminator rules are load-bearing. An equally plausible reading is
-that Sonnet recognizes the patterns from its training corpus and
-routes around ontology gaps using general emotion knowledge. The two
-readings are only distinguishable with a discriminator-stripped Tier 3
-ablation, which hasn't been run.
+patterns, primary-cue dropout, minimal activation). Structured LLM
+scores 91% on them — higher than Tier 1. One reading is that the
+ontology's discriminator rules are load-bearing. An equally plausible
+reading is that Sonnet recognizes the patterns from its training
+corpus and routes around ontology gaps using general emotion
+knowledge. The two readings are only distinguishable with a
+discriminator-stripped Tier 3 ablation, which hasn't been run. Cosine
+and geometric A3 both hit 91% / 82% on Tier 3 respectively, so the
+structured LLM's apparent edge there is already smaller than the
+headline v2 Δ suggested.
+
+## The geometric classifier's ablations are not fit — they are defaults
+
+The A0-A3 hyperparameters in `src/geometric.py` (λ = 4 / 1 / 0.25,
+α = 0.5, β = 2.0, γ = 1.0, τ = 0.3) are defensible defaults, not
+optima. The λ ratios echo psycholinguistic precision-weighting work;
+β > α echoes prospect-theory loss-aversion; γ and τ are chosen to make
+the coverage gate fire around "half the primary cues present." We
+deliberately did not grid-search these on the v2 set, because with
+n=59 any grid search would overfit; the γ and (α, β) sensitivity
+plots in NB03 show the scorer is broadly flat in the neighbourhood of
+those defaults, which is the strongest claim the data supports.
 
 ## The RBF-over-L2 recommendation rests on one data point
 
@@ -62,26 +79,46 @@ scenarios."
 The disambiguation pipeline calls the model once per 2-second window
 to extract and classify cues. At 30 calls per minute of video the
 latency profile is incompatible with any interactive product and the
-token cost is substantial. The planned pivot is Bayesian Online
-Change-Point Detection (BOCPD) over a streaming cue extractor —
-constant-time per update, no per-window LLM call on the hot path. Not
-implemented here; sketched briefly at the end of NB2.
+token cost is substantial. The picture is softer now that the
+zero-LLM cosine and geometric classifiers tie structured LLM at 85%
+— **the hot-path disambiguator can be zero-LLM**, with the LLM
+reserved for a rescue path on close calls (the
+`src/rescue.py` module sketches this). The planned pivot for
+boundary detection is Bayesian Online Change-Point Detection
+(BOCPD) over a streaming cue extractor — constant-time per update,
+no per-window LLM call on the hot path. Not implemented here;
+sketched briefly at the end of NB2.
 
-## No simple baselines for comparison
+## Simple baselines exist for disambiguation, not yet for segmentation
 
-For disambiguation the cosine comparison has now been run: a cosine
-classifier over the ontology's signal profile vectors scores 50/59
-(85%) on v2, ahead of structured LLM at 44/59 (75%). That reframes
-where the structured-LLM contribution lives — adversarial and
-ontology-gap cases and interpretable traces, not bulk accuracy on
-ontology-mapped vectors. See
-[`CUE_DISAMBIGUATION.md § Simple baseline comparison`](CUE_DISAMBIGUATION.md#simple-baseline-comparison)
-for the mechanistic reading. A follow-up weighted-Mahalanobis
-classifier that uses primary-vs-secondary precision weights,
-asymmetric missing-vs-spurious cost, and primary-cue coverage also
-tops out at 50/59 — see
-[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md), which frames
-the remaining ceiling as an ontology-design problem rather than a
-scorer-tuning one. For temporal segmentation the analogous simple
+For disambiguation, two simple baselines have been run and both beat
+the structured LLM on bulk accuracy: cosine over signal profiles
+(50/59, 85%) in
+[`CUE_DISAMBIGUATION.md § Simple baseline comparison`](CUE_DISAMBIGUATION.md#simple-baseline-comparison),
+and the weighted-Mahalanobis geometric classifier in
+[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md) (also 50/59).
+Both frame the 85% ceiling as an ontology-design problem rather than
+a scorer-tuning one. For temporal segmentation the analogous simple
 baseline — sliding-window cue-magnitude thresholding against PELT —
-has not been run and would complete the picture.
+has not been run and would complete the picture. The scenario-bank
+ablation harness at `scripts/run_full_ablation.py` + `src/eval.py`
+runs a 3 × 3 grid (fixed-window / PELT L2 / PELT RBF) × (flat /
+cascade / cascade-with-rescue) across a stratified scenario bank, but
+the current results invert the NB02 story (PELT methods
+under-segment the bank's tight-boundary scenarios) and need
+investigation before any headline numbers are reported from that
+harness.
+
+## The full-ablation cascade + rescue path has not been evaluated end-to-end
+
+`src/cascade.py` implements a Russell-circumplex 3-level classifier
+(L1 arousal → L2 valence → L3 signal-within-quadrant) and
+`src/rescue.py` escalates top-2-close-call cases to an LLM
+discriminator prompt. Both are tested unit-wise (`tests/`) and wire
+into the ablation harness, but no notebook currently reports
+end-to-end cascade+rescue accuracy on the v2 disambiguation set
+against cosine / geometric. That comparison is the natural follow-up
+experiment and would pin down whether the Russell circumplex adds
+discriminative information on top of a flat scorer, or whether the
+three-level structure is purely a diagnostic/interpretability
+affordance.

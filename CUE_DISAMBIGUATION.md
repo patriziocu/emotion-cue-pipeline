@@ -7,15 +7,25 @@ to the correct emotional signal. The headline experiment (v2) runs on
 designed to break the circular validation problem of the bootstrap
 experiment (v1).
 
-| Experiment | n | Baseline | Structured | Δ | Notes |
-|---|---|---|---|---|---|
-| v1 bootstrap | 54 | 65% | 100% | +35 pp | Test vectors derived from the ontology being evaluated |
-| **v2 validation** | **59** | **61%** | **75%** | **+14 pp** | Test vectors from independent literature; includes noise + adversarial + hold-out tiers |
+The original framing was baseline LLM vs. structured LLM. Two simple
+baselines added later — a cosine classifier over signal profile vectors
+and a weighted-Mahalanobis geometric classifier, both running on the
+same ontology but with **no LLM calls** — outperform structured LLM on
+bulk accuracy. The real contest on this test set turned out to be
+*ontology-as-geometry* vs. *ontology + LLM reasoning*, not
+*ontology + reasoning* vs. *no ontology*.
 
-The v2 number is the one to trust. The v1 100% score proves the LLM can
-follow if-then instructions over the ontology; v2 isolates whether the
-ontology captures real emotion structure when the test set is authored
-independently.
+| Experiment | n | Baseline LLM | Structured LLM | Cosine | Geometric (A3) | Headline |
+|---|---|---|---|---|---|---|
+| v1 bootstrap | 54 | 65% | 100% | — | — | Sanity check only |
+| **v2 validation** | **59** | **61%** | **75%** | **85%** | **85%** | See below |
+
+The v2 numbers are the ones to trust. The v1 100% score proves the LLM
+can follow if-then instructions over the ontology; v2 isolates whether
+the ontology captures real emotion structure when the test set is
+authored independently. Full details of the two simple baselines:
+[§ Simple baseline comparison](#simple-baseline-comparison) below and
+[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md).
 
 ## The Problem
 
@@ -70,12 +80,13 @@ downstream. That property is part of the appeal: the disambiguation
 logic lives in an inspectable, version-controlled artefact rather than
 inside model weights.
 
-## The Three Classifiers
+## The Classifiers
 
-All three classifiers receive the **same input**: a 36-dimensional cue
-activation vector with values in [0, 1]. Both are asked the same
-question: "which of these 12 signals does this vector represent?" Only
-the prompt context differs.
+Three LLM-path classifiers and two zero-LLM baselines all receive the
+**same input**: a 36-dimensional cue activation vector with values in
+[0, 1]. All are asked the same question — "which of these 12 signals
+does this vector represent?" Only what the classifier sees on top of
+the vector differs.
 
 **Baseline.** The vector and the list of signal names. No definitions,
 no associations, no rules. Upper bound on what an off-the-shelf LLM can
@@ -99,6 +110,22 @@ whether the ontology's primary-cue lists alone suffice.
 The structured approach is a form of in-context program synthesis:
 rather than giving the model new weights, we give it a small executable
 specification of how to reason over the space.
+
+**Cosine (zero-LLM).** A signal profile vector is constructed from the
+ontology (primary cues = 0.75, secondary = 0.40, others = 0.10) for
+each of the 12 signals; the classifier returns the argmax of cosine
+similarity between the observed vector and these profiles. No prompt,
+no rules, no API call. Implemented in `classify_segment` in
+`src/ontology.py`.
+
+**Geometric / weighted Mahalanobis (zero-LLM).** A prototype-based
+scorer over the same signal profile, with per-cue precision weights
+(primary/secondary/other = 4/1/0.25), asymmetric missing-vs-spurious
+cost (β=2, α=0.5), and a primary-cue coverage gate
+(`coverage^γ * exp(-0.5 * d²)` with γ=1). A0 is argmax-equivalent to
+cosine; A1-A3 progressively add structural knobs. Implemented in
+`src/geometric.py`; full writeup in
+[`GEOMETRIC_CLASSIFIER.md`](GEOMETRIC_CLASSIFIER.md).
 
 ## Two Experiments
 
