@@ -344,6 +344,40 @@ contempt. That's the rule being literally correct under the ontology
 and substantively wrong about the world. Updating the ontology to
 allow `chin_raise` in boredom (head-propping) would resolve it.
 
+## Simple baseline comparison
+
+A cosine classifier sits under `classify_segment` in `src/ontology.py`:
+for each signal, build a profile vector (primary cues = 0.75, secondary
+= 0.40, all others = 0.10), then score a case by cosine similarity
+against all 12 profiles and take the argmax. No LLM, no prompting, no
+discriminator rules — the ontology consulted purely as geometry.
+
+| Tier | n | Cosine | Baseline LLM | Structured LLM |
+|---|---|---|---|---|
+| 1 — Literature-grounded | 12 | **12/12 (100%)** | 10/12 (83%) | **12/12 (100%)** |
+| 2 — Production noise | 24 | **16/24 (67%)** | 8/24 (33%) | 11/24 (46%) |
+| 3 — Ontology-adversarial | 11 | 10/11 (91%) | 8/11 (73%) | **10/11 (91%)** |
+| 4 — Hold-out (rule hidden) | 12 | **12/12 (100%)** | 10/12 (83%) | 11/12 (92%) |
+| **Total** | **59** | **50/59 (85%)** | 36/59 (61%) | 44/59 (75%) |
+
+Cosine beats both LLM variants overall and ties or wins on every tier.
+The gap is largest on Tier 2 (cosine 67% vs structured 46%, +21 pp) —
+the noise tier where structured prompting supposedly earns its keep.
+
+The honest reading: on cue vectors that were themselves generated from
+the ontology's profile structure, the argmax over cosine similarity to
+those same profiles is doing most of the work. The LLM's job is harder
+than cosine's (it produces free-text reasoning and a categorical label
+without seeing the 12 profile vectors explicitly), and on these vectors
+the extra reasoning costs accuracy more than it adds. Two places
+structured prompting still looks load-bearing: Tier 1 (where cosine
+already saturates, so the LLM has nothing to gain), and the qualitative
+discriminator rationales — useful if the pipeline's consumer is a
+human auditor rather than a downstream classifier. For a pure accuracy
+score on ontology-derived synthetic vectors, the cosine baseline is the
+stronger claim and the number to beat. See
+[`LIMITATIONS.md`](LIMITATIONS.md#no-simple-baselines-for-comparison).
+
 ## Limitations and Caveats
 
 **Synthetic vectors only.** All 59 cases are constructed cue vectors,
